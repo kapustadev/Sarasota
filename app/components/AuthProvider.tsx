@@ -25,13 +25,30 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const pathname = usePathname();
 
   useEffect(() => {
-    const stored = localStorage.getItem('auth_user');
-    if (stored) {
-      try {
-        setUser(JSON.parse(stored));
-      } catch (e) {}
-    }
-    setLoading(false);
+    // The server session (httpOnly cookie) is the source of truth; localStorage only caches the profile.
+    let cancelled = false;
+    fetch('/api/me', { cache: 'no-store' })
+      .then(async (res) => {
+        if (cancelled) return;
+        if (res.ok) {
+          const data = await res.json();
+          setUser(data.user);
+          localStorage.setItem('auth_user', JSON.stringify(data.user));
+        } else {
+          setUser(null);
+          localStorage.removeItem('auth_user');
+        }
+      })
+      .catch(() => {
+        if (cancelled) return;
+        // Network error: fall back to cached profile; API calls will still require a valid session.
+        const stored = localStorage.getItem('auth_user');
+        if (stored) {
+          try { setUser(JSON.parse(stored)); } catch (e) {}
+        }
+      })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
   }, []);
 
   useEffect(() => {
@@ -53,6 +70,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const logout = () => {
     setUser(null);
     localStorage.removeItem('auth_user');
+    fetch('/api/logout', { method: 'POST' }).catch(() => {});
     router.push('/login');
   };
 

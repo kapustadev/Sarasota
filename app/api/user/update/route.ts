@@ -1,9 +1,18 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { getSessionFromRequest } from '@/lib/session';
 
 export async function POST(req: Request) {
   try {
     const { userId, newUsername, newPassword } = await req.json();
+
+    const session = getSessionFromRequest(req);
+    if (!session) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+    if (userId !== session.uid && session.role !== 'OWNER') {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
 
     if (!userId || !newUsername || !newPassword) {
       return NextResponse.json({ error: 'Не все поля заполнены' }, { status: 400 });
