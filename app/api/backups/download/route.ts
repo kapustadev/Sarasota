@@ -3,15 +3,16 @@ export const dynamic = 'force-dynamic';
 import { NextResponse } from 'next/server';
 import fs from 'fs';
 import path from 'path';
+import { BACKUP_DIR, isSafeBackupName } from '@/lib/backups';
 
-const PRISMA_DIR = path.join(process.cwd(), 'prisma');
+const PRISMA_DIR = BACKUP_DIR;
 
 export async function GET(req: Request) {
   try {
     const { searchParams } = new URL(req.url);
     const filename = searchParams.get('filename');
 
-    if (!filename || !filename.startsWith('backup-') || !filename.endsWith('.json')) {
+    if (!isSafeBackupName(filename)) {
       return new Response('Invalid filename', { status: 400 });
     }
 

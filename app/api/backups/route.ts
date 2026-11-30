@@ -4,10 +4,9 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import fs from 'fs';
 import path from 'path';
-import os from 'os';
+import { BACKUP_DIR, isSafeBackupName } from '@/lib/backups';
 
-const IS_VERCEL = process.env.VERCEL === '1' || !!process.env.VERCEL_ENV;
-const PRISMA_DIR = IS_VERCEL ? path.join(os.tmpdir(), 'prisma-backups') : path.join(process.cwd(), 'prisma');
+const PRISMA_DIR = BACKUP_DIR;
 const MAX_BACKUPS = 7;
 
 export interface BackupEntry {
@@ -116,7 +115,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ success: true, message: `Резервная копия создана: ${newFilename}`, backups: updatedBackups });
 
     } else if (action === 'restore') {
-      if (!filename || !filename.startsWith('backup-') || !filename.endsWith('.json')) {
+      if (!isSafeBackupName(filename)) {
         return NextResponse.json({ error: 'Неверное имя файла бэкапа' }, { status: 400 });
       }
       const restorePath = path.join(PRISMA_DIR, filename);
@@ -163,7 +162,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ success: true, message: `База данных успешно восстановлена из резервной копии ${filename}` });
 
     } else if (action === 'delete') {
-      if (!filename || !filename.startsWith('backup-') || !filename.endsWith('.json')) {
+      if (!isSafeBackupName(filename)) {
         return NextResponse.json({ error: 'Неверное имя файла бэкапа' }, { status: 400 });
       }
       const delPath = path.join(PRISMA_DIR, filename);

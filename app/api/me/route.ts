@@ -1,0 +1,14 @@
+export const dynamic = 'force-dynamic';
+
+import { NextResponse } from 'next/server';
+import { prisma } from '@/lib/prisma';
+import { getSessionFromRequest } from '@/lib/session';
+
+export async function GET(req: Request) {
+  const session = getSessionFromRequest(req);
+  if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const user = await prisma.user.findUnique({ where: { id: session.uid } });
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const { password: _, ...userSafe } = user;
+  return NextResponse.json({ user: userSafe });
+}
