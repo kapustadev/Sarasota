@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { X } from 'lucide-react';
 
 interface ModalProps {
   isOpen: boolean;
@@ -29,44 +30,42 @@ export default function Modal({ isOpen, onClose, children, title, maxWidth = '44
   if (!mounted || !isOpen) return null;
 
   return createPortal(
-    <div className="modal-portal-overlay" onClick={onClose}>
-      <div className="modal-portal-content glass-panel" onClick={e => e.stopPropagation()} style={{ maxWidth }}>
+   <div className="modal-portal-overlay" onClick={onClose}>
+     <div className="modal-portal-content glass-panel" onClick={e => e.stopPropagation()} style={{ maxWidth }}>
         {title && (
-          <div className="modal-portal-header">
-            <h3>{title}</h3>
-            <button className="modal-close-icon" onClick={onClose}>×</button>
-          </div>
+         <div className="modal-portal-header">
+           <h3>{title}</h3>
+           <button className="modal-close-icon" onClick={onClose} aria-label="Close"><X size={18} strokeWidth={1.5} /></button>
+         </div>
         )}
-        <div className="modal-portal-body">
+       <div className="modal-portal-body">
           {children}
-        </div>
-      </div>
-      <style jsx>{`
+       </div>
+     </div>
+     <style jsx>{`
         .modal-portal-overlay {
           position: fixed;
           top: 0;
           left: 0;
           right: 0;
           bottom: 0;
-          background: rgba(0, 0, 0, 0.45);
-          backdrop-filter: blur(12px);
-          -webkit-backdrop-filter: blur(12px);
+          background: rgba(31, 27, 22, 0.45);
           display: flex;
           align-items: center;
           justify-content: center;
           z-index: 10000;
-          animation: modalFadeIn 0.3s ease-out forwards;
+          animation: modalFadeIn 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
         }
 
         .modal-portal-content {
           width: 90%;
-          background: #fff;
+          background: var(--surface-base);
           border-radius: var(--radius-xl);
-          box-shadow: 0 40px 100px rgba(0, 0, 0, 0.4);
+          box-shadow: var(--shadow-float);
           border: 1px solid var(--surface-border);
           position: relative;
-          padding: 2.5rem;
-          animation: modalPopup 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+          padding: 24px;
+          animation: modalPopup 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
         }
 
         .modal-portal-header {
@@ -84,7 +83,7 @@ export default function Modal({ isOpen, onClose, children, title, maxWidth = '44
         }
         .modal-close-icon:hover {
           color: var(--text-main);
-          transform: rotate(90deg);
+          
         }
 
         @keyframes modalFadeIn {
@@ -93,7 +92,7 @@ export default function Modal({ isOpen, onClose, children, title, maxWidth = '44
         }
 
         @keyframes modalPopup {
-          from { opacity: 0; transform: scale(0.95) translateY(20px); }
+          from { opacity: 0; transform: scale(0.99) translateY(8px); }
           to { opacity: 1; transform: scale(1) translateY(0); }
         }
 
@@ -103,7 +102,7 @@ export default function Modal({ isOpen, onClose, children, title, maxWidth = '44
           gap: 1.5rem;
         }
       `}</style>
-    </div>,
+   </div>,
     document.body
   );
 }

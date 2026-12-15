@@ -61,8 +61,8 @@ export async function GET() {
           id: `purchase-${t.id}`,
           type: 'OPERATIONS',
           title: {
-            RU: '📦 Новое поступление',
-            EN: '📦 New Purchase'
+            RU: 'Новое поступление',
+            EN: 'New Purchase'
           },
           message: {
             RU: `Принята поставка от "${supplier}" на сумму $${t.totalAmount.toFixed(2)} (${itemsCount} поз.)`,
@@ -85,8 +85,8 @@ export async function GET() {
           id: `sale-${t.id}`,
           type: 'NEW_SALE',
           title: {
-            RU: 'Новая продажа! 🎉',
-            EN: 'New Sale! 🎉'
+            RU: 'Новая продажа! ',
+            EN: 'New Sale! '
           },
           message: {
             RU: `Получен заказ на сумму $${t.totalAmount.toFixed(2)} (${itemsCount} поз.). ${t.type.startsWith('WP') ? 'Сайт' : 'Витрина'}`,
@@ -113,24 +113,24 @@ export async function GET() {
     });
 
     const logAlerts = logs.map(l => {
-      let ruTitle = '⚙️ Действие в системе';
-      let enTitle = '⚙️ System Log Event';
+      let ruTitle = 'Действие в системе';
+      let enTitle = 'System Log Event';
 
       if (l.action === 'DELETE_PURCHASE') {
-        ruTitle = '🗑️ Закупка аннулирована';
-        enTitle = '🗑️ Purchase Voided';
+        ruTitle = 'Закупка аннулирована';
+        enTitle = 'Purchase Voided';
       } else if (l.action === 'EDIT_PURCHASE') {
-        ruTitle = '✏️ Накладная изменена';
-        enTitle = '✏️ Invoice Corrected';
+        ruTitle = 'Накладная изменена';
+        enTitle = 'Invoice Corrected';
       } else if (l.action === 'WRITE_OFF') {
-        ruTitle = '⚠️ Списание товара';
-        enTitle = '⚠️ Stock Write-off';
+        ruTitle = 'Списание товара';
+        enTitle = 'Stock Write-off';
       } else if (l.action === 'SYSTEM_HARD_RESET') {
-        ruTitle = '⚡ Сброс базы данных';
-        enTitle = '⚡ Database Hard Reset';
+        ruTitle = 'Сброс базы данных';
+        enTitle = 'Database Hard Reset';
       } else if (l.action === 'ADD_SUPPLIER') {
-        ruTitle = '🤝 Новый поставщик';
-        enTitle = '🤝 Supplier Added';
+        ruTitle = 'Новый поставщик';
+        enTitle = 'Supplier Added';
       }
 
       return {
@@ -165,8 +165,8 @@ export async function GET() {
       id: `expense-${e.id}`,
       type: 'OPERATIONS',
       title: {
-        RU: '💸 Зафиксирован расход',
-        EN: '💸 Expense Logged'
+        RU: 'Зафиксирован расход',
+        EN: 'Expense Logged'
       },
       message: {
         RU: `Проведен расход "${e.description}" на сумму $${e.amount.toFixed(2)} (${e.category} / ${e.channel === 'ONLINE' ? 'Онлайн' : 'Магазин'})`,
@@ -192,8 +192,8 @@ export async function GET() {
       id: `showcase-${s.id}`,
       type: 'OPERATIONS',
       title: {
-        RU: s.status === 'DEFECT' ? '🥀 Брак на витрине' : '💐 Букет выставлен',
-        EN: s.status === 'DEFECT' ? '🥀 Bouquet Defect' : '💐 Bouquet Assembled'
+        RU: s.status === 'DEFECT' ? 'Брак на витрине' : 'Букет выставлен',
+        EN: s.status === 'DEFECT' ? 'Bouquet Defect' : 'Bouquet Assembled'
       },
       message: {
         RU: s.status === 'DEFECT' 

@@ -1,5 +1,8 @@
 'use client';
 
+import { Plus, FileSpreadsheet, Store, Globe, RotateCcw, Trash2, Pencil } from 'lucide-react';
+import { fmtMoney, fmtQty } from '../../lib/format';
+
 import { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { useLanguage } from '../components/LanguageContext';
@@ -178,8 +181,8 @@ export default function ExpensesPage() {
 
   const handleDeleteExpense = async (id: string, desc: string, amt: number) => {
     const confirmMsg = language === 'RU'
-      ? `Вы уверены, что хотите удалить расход "${desc}" на сумму $${amt.toFixed(2)}?\nЭто действие нельзя отменить.`
-      : `Are you sure you want to delete the expense "${desc}" for $${amt.toFixed(2)}?\nThis action cannot be undone.`;
+      ? `Вы уверены, что хотите удалить расход "${desc}" на сумму ${fmtMoney(amt)}?\nЭто действие нельзя отменить.`
+      : `Are you sure you want to delete the expense "${desc}" for ${fmtMoney(amt)}?\nThis action cannot be undone.`;
 
     if (!confirm(confirmMsg)) return;
 
@@ -243,95 +246,95 @@ export default function ExpensesPage() {
   const onlinePercent = metrics.total > 0 ? (metrics.online / metrics.total) * 100 : 50;
  
   return (
-    <div className="expenses-dashboard fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
+   <div className="expenses-dashboard fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
       
       {/* Header */}
-      <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
-        <div>
-          <h1 style={{ fontSize: '2.2rem', marginBottom: '0.25rem', color: 'var(--text-main)' }}>
-            {language === 'RU' ? 'Учет Затрат & Расходов' : 'Expense & Costs Ledger'}
-          </h1>
-          <p className="subtitle">
+     <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
+       <div>
+         <h1 style={{ fontSize: '2.2rem', marginBottom: '0.25rem', color: 'var(--text-main)' }}>
+            {language === 'RU' ? 'Учёт затрат и расходов' : 'Expenses and costs'}
+         </h1>
+         <p className="subtitle">
             {language === 'RU' ? 'Операционные расходы физической витрины и интернет-магазина' : 'Operational costs of retail storefront and web channels'}
-          </p>
-        </div>
-        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-          <button 
+         </p>
+       </div>
+       <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+         <button 
             className="btn btn-primary" 
-            style={{ height: '38px', padding: '0 1.25rem', display: 'flex', alignItems: 'center', gap: '0.35rem', fontWeight: 600, background: 'var(--success)' }}
+            style={{ height: '38px', padding: '0 1.25rem', display: 'flex', alignItems: 'center', gap: '0.35rem', fontWeight: 600,  }}
             onClick={handleExportExcel}
             disabled={loading || exporting}
           >
-            {exporting ? (language === 'RU' ? '⏳ Формируем...' : '⏳ Exporting...') : ('📊 ' + (language === 'RU' ? 'Экспорт в Excel' : 'Export to Excel'))}
-          </button>
-          <button className="btn btn-primary" onClick={handleOpenAddModal} style={{ height: '38px', padding: '0 1.25rem', display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 600 }}>
-            <span style={{ fontSize: '1.2rem' }}>➕</span> {language === 'RU' ? 'Добавить расход' : 'Log Expense'}
-          </button>
-        </div>
-      </header>
+            {exporting ? (language === 'RU' ? 'Формируем…' : 'Exporting…') : <><FileSpreadsheet size={16} strokeWidth={1.5} /> {language === 'RU' ? 'Экспорт в Excel' : 'Export to Excel'}</>}
+         </button>
+         <button className="btn btn-primary" onClick={handleOpenAddModal} style={{ height: '38px', padding: '0 1.25rem', display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 600 }}>
+           <Plus size={16} strokeWidth={1.5} /> {language === 'RU' ? 'Добавить расход' : 'Add expense'}
+         </button>
+       </div>
+     </header>
 
       {/* KPI Cards Grid */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.5rem' }}>
+     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.5rem' }}>
         
         {/* Total Cost card */}
-        <div className="glass-card" style={{ padding: '1.75rem', borderBottom: '4px solid var(--accent)' }}>
-          <h3 style={{ fontSize: '0.9rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 600, marginBottom: '0.5rem' }}>
+       <div className="glass-card" style={{ padding: '1.75rem', borderBottom: '4px solid var(--accent)' }}>
+         <h3 style={{ fontSize: '0.9rem', color: 'var(--text-muted)', fontWeight: 600, marginBottom: '0.5rem' }}>
             {language === 'RU' ? 'Общие расходы' : 'Consolidated Expenses'}
-          </h3>
-          <p style={{ fontSize: '2.6rem', fontFamily: 'Outfit, sans-serif', fontWeight: 800, color: 'var(--text-main)' }}>
-            ${metrics.total.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-          </p>
-          <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
+         </h3>
+         <p style={{ fontSize: '2.6rem', fontWeight: 800, color: 'var(--text-main)' }}>
+            {fmtMoney(metrics.total)}
+         </p>
+         <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
             {language === 'RU' ? 'Всего затрат по обоим каналам' : 'Total operational costs recorded'}
-          </p>
-        </div>
+         </p>
+       </div>
 
         {/* Physical Store Costs card */}
-        <div className="glass-card" style={{ padding: '1.75rem', borderBottom: '4px solid hsl(330, 70%, 45%)' }}>
-          <h3 style={{ fontSize: '0.9rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 600, marginBottom: '0.5rem' }}>
+       <div className="glass-card" style={{ padding: '1.75rem', borderBottom: '1px solid var(--surface-border)' }}>
+         <h3 style={{ fontSize: '0.9rem', color: 'var(--text-muted)', fontWeight: 600, marginBottom: '0.5rem' }}>
             {language === 'RU' ? 'Расходы магазина (Витрина)' : 'Physical Storefront Holding'}
-          </h3>
-          <p style={{ fontSize: '2.6rem', fontFamily: 'Outfit, sans-serif', fontWeight: 800, color: 'hsl(330, 70%, 45%)' }}>
-            ${metrics.physical.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-          </p>
-          <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
+         </h3>
+         <p style={{ fontSize: '2.6rem', fontWeight: 800, color: 'var(--text-secondary)' }}>
+            {fmtMoney(metrics.physical)}
+         </p>
+         <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
             {language === 'RU' ? 'Аренда, коммунальные, зарплаты сотрудников' : 'Premises rent, utilities, local staff wages'}
-          </p>
-        </div>
+         </p>
+       </div>
 
         {/* Online Store Costs card */}
-        <div className="glass-card" style={{ padding: '1.75rem', borderBottom: '4px solid hsl(270, 60%, 40%)' }}>
-          <h3 style={{ fontSize: '0.9rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 600, marginBottom: '0.5rem' }}>
+       <div className="glass-card" style={{ padding: '1.75rem', borderBottom: '1px solid var(--surface-border)' }}>
+         <h3 style={{ fontSize: '0.9rem', color: 'var(--text-muted)', fontWeight: 600, marginBottom: '0.5rem' }}>
             {language === 'RU' ? 'Интернет-магазин (Сайт)' : 'E-commerce Website Fees'}
-          </h3>
-          <p style={{ fontSize: '2.6rem', fontFamily: 'Outfit, sans-serif', fontWeight: 800, color: 'hsl(270, 60%, 40%)' }}>
-            ${metrics.online.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-          </p>
-          <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
+         </h3>
+         <p style={{ fontSize: '2.6rem', fontWeight: 800, color: 'var(--text-secondary)' }}>
+            {fmtMoney(metrics.online)}
+         </p>
+         <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
             {language === 'RU' ? 'Хостинг, платежный шлюз, реклама Google/FB' : 'Hosting servers, stripe gateway, AdWords campaign'}
-          </p>
-        </div>
+         </p>
+       </div>
 
-      </div>
+     </div>
 
       {/* SVG Splits Visual Analytics */}
-      <section className="glass-card" style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-        <h2 style={{ fontSize: '1.1rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-muted)', fontWeight: 600 }}>
+     <section className="glass-card" style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+       <h2 style={{ fontSize: '1.1rem', color: 'var(--text-muted)', fontWeight: 600 }}>
           {language === 'RU' ? 'Долевое разделение расходов' : 'Expense Distribution split ratio'}
-        </h2>
+       </h2>
         
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem', fontWeight: 600 }}>
-            <span style={{ color: 'hsl(330, 70%, 45%)', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-              🌸 {language === 'RU' ? 'Магазин' : 'Retail'}: {physicalPercent.toFixed(1)}% (${metrics.physical.toFixed(2)})
-            </span>
-            <span style={{ color: 'hsl(270, 60%, 40%)', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-              🌐 {language === 'RU' ? 'Интернет-магазин' : 'Online Website'}: {onlinePercent.toFixed(1)}% (${metrics.online.toFixed(2)})
-            </span>
-          </div>
+       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem', fontWeight: 600 }}>
+           <span style={{ color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+               {language === 'RU' ? 'Магазин' : 'Retail'}: {physicalPercent.toFixed(1)}% ({fmtMoney(metrics.physical)})
+           </span>
+           <span style={{ color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+               {language === 'RU' ? 'Интернет-магазин' : 'Online Website'}: {onlinePercent.toFixed(1)}% ({fmtMoney(metrics.online)})
+           </span>
+         </div>
 
           {/* Premium CSS gradient ratio bar */}
-          <div style={{ 
+         <div style={{ 
             height: '24px', 
             width: '100%', 
             background: 'rgba(128,128,128,0.15)', 
@@ -342,180 +345,180 @@ export default function ExpensesPage() {
             boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.06)'
           }}>
             {metrics.total === 0 ? (
-              <div style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+             <div style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
                 {language === 'RU' ? 'Нет данных для разделения' : 'No cost logs recorded'}
-              </div>
+             </div>
             ) : (
-              <>
-                <div 
+             <>
+               <div 
                   style={{ 
                     width: `${physicalPercent}%`, 
-                    background: 'linear-gradient(90deg, hsl(330, 80%, 75%) 0%, hsl(330, 70%, 45%) 100%)', 
+                    background: 'var(--primary)', 
                     transition: 'width 0.8s cubic-bezier(0.4, 0, 0.2, 1)',
                     boxShadow: 'inset 0 -4px 8px rgba(0,0,0,0.1)'
                   }} 
                 />
-                <div 
+               <div 
                   style={{ 
                     width: `${onlinePercent}%`, 
-                    background: 'linear-gradient(90deg, hsl(270, 75%, 70%) 0%, hsl(270, 60%, 40%) 100%)', 
+                    background: '#9cc184', 
                     transition: 'width 0.8s cubic-bezier(0.4, 0, 0.2, 1)',
                     boxShadow: 'inset 0 -4px 8px rgba(0,0,0,0.1)'
                   }} 
                 />
-              </>
+             </>
             )}
-          </div>
-        </div>
-      </section>
+         </div>
+       </div>
+     </section>
 
       {/* Bookkeeping Filter Controls */}
-      <div className="glass-card fade-in flex-wrap-mobile" style={{ padding: '1.25rem', display: 'flex', gap: '1rem', alignItems: 'flex-end', zIndex: 10 }}>
+     <div className="glass-card fade-in flex-wrap-mobile" style={{ padding: '1.25rem', display: 'flex', gap: '1rem', alignItems: 'flex-end', zIndex: 10 }}>
         
         {/* Quick Search */}
-        <div style={{ flex: 2, minWidth: '220px', display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-          <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
+       <div style={{ flex: 2, minWidth: '220px', display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+         <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', }}>
             {language === 'RU' ? 'Текстовый поиск' : 'Search expense'}
-          </label>
-          <input 
+         </label>
+         <input 
             type="text" 
             placeholder={language === 'RU' ? 'Поиск по описанию или категории...' : 'Search by description or category...'}
             className="input-field"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
-        </div>
+       </div>
 
         {/* Channel Switch */}
-        <div style={{ flex: 1, minWidth: '150px', display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-          <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
+       <div style={{ flex: 1, minWidth: '150px', display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+         <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', }}>
             {language === 'RU' ? 'Канал расходов' : 'Channel filter'}
-          </label>
-          <select 
+         </label>
+         <select 
             className="input-field" 
             value={channelFilter} 
             onChange={(e) => setChannelFilter(e.target.value as any)}
           >
-            <option value="ALL">{language === 'RU' ? 'Все каналы' : 'All channels'}</option>
-            <option value="PHYSICAL">🌸 {language === 'RU' ? 'Магазин' : 'Retail'}</option>
-            <option value="ONLINE">🌐 {language === 'RU' ? 'Интернет-магазин' : 'Online'}</option>
-          </select>
-        </div>
+           <option value="ALL">{language === 'RU' ? 'Все каналы' : 'All channels'}</option>
+           <option value="PHYSICAL"> {language === 'RU' ? 'Магазин' : 'Retail'}</option>
+           <option value="ONLINE"> {language === 'RU' ? 'Интернет-магазин' : 'Online'}</option>
+         </select>
+       </div>
 
         {/* Category checklist */}
-        <div style={{ flex: 1.5, minWidth: '180px', display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-          <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
+       <div style={{ flex: 1.5, minWidth: '180px', display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+         <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', }}>
             {language === 'RU' ? 'Фильтр по категориям' : 'Category filter'}
-          </label>
-          <select 
+         </label>
+         <select 
             className="input-field" 
             value={categoryFilter} 
             onChange={(e) => setCategoryFilter(e.target.value)}
           >
-            <option value="ALL">{language === 'RU' ? 'Все категории' : 'All categories'}</option>
+           <option value="ALL">{language === 'RU' ? 'Все категории' : 'All categories'}</option>
             {registeredCategories.filter(c => c !== 'ALL').map(cat => (
-              <option key={cat} value={cat}>{cat}</option>
+             <option key={cat} value={cat}>{cat}</option>
             ))}
-          </select>
-        </div>
+         </select>
+       </div>
 
         {/* Clear Filters */}
         {(searchQuery || channelFilter !== 'ALL' || categoryFilter !== 'ALL') && (
-          <button 
+         <button 
             className="btn btn-secondary" 
             onClick={() => { setSearchQuery(''); setChannelFilter('ALL'); setCategoryFilter('ALL'); }}
             style={{ height: '36px', padding: '0 1rem', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.25rem', fontWeight: 600 }}
           >
-            🔄 {language === 'RU' ? 'Сбросить' : 'Clear'}
-          </button>
+             {language === 'RU' ? 'Сбросить' : 'Clear'}
+         </button>
         )}
-      </div>
+     </div>
 
       {/* History table */}
-      <div className="table-wrapper glass-card">
-        <div className="table-header p-6" style={{ borderBottom: '1px solid var(--surface-border)', paddingBottom: '1rem' }}>
-          <h2 style={{ fontSize: '1.25rem', color: 'var(--text-main)' }}>
+     <div className="table-wrapper glass-card">
+       <div className="table-header p-6" style={{ borderBottom: '1px solid var(--surface-border)', paddingBottom: '1rem' }}>
+         <h2 style={{ fontSize: '1.25rem', color: 'var(--text-main)' }}>
             {language === 'RU' ? 'Журнал расходов' : 'Expenses Ledger Log'}
-          </h2>
-        </div>
+         </h2>
+       </div>
 
         {loading ? (
-          <div style={{ padding: '3rem', textAlign: 'center', color: 'var(--primary)' }}>
-            <div className="spinner" style={{ width: '24px', height: '24px', border: '2px solid rgba(0,0,0,0.1)', borderTopColor: 'var(--primary)', borderRadius: '50%', animation: 'spin 1s linear infinite', margin: '0 auto 1rem auto' }}></div>
+         <div style={{ padding: '3rem', textAlign: 'center', color: 'var(--primary)' }}>
+           <div className="spinner" style={{ width: '24px', height: '24px', border: '2px solid rgba(0,0,0,0.1)', borderTopColor: 'var(--primary)', borderRadius: '50%', animation: 'spin 1s linear infinite', margin: '0 auto 1rem auto' }}></div>
             {language === 'RU' ? 'Загрузка затрат...' : 'Loading expense list...'}
-          </div>
+         </div>
         ) : filteredExpenses.length === 0 ? (
-          <div style={{ padding: '3rem', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.9rem' }}>
+         <div style={{ padding: '3rem', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.9rem' }}>
             {language === 'RU' ? 'Журнал расходов пуст или ничего не найдено по фильтрам' : 'Expenses list is empty or matches no filters.'}
-          </div>
+         </div>
         ) : (
-          <div style={{ overflowX: 'auto', width: '100%' }}>
-            <table className="purchases-table" style={{ width: '100%', minWidth: '700px', borderCollapse: 'collapse', textAlign: 'left' }}>
-              <thead>
-                <tr style={{ background: 'rgba(0,0,0,0.01)', borderBottom: '1px solid var(--surface-border)' }}>
-                  <th style={{ padding: '1rem' }}>{language === 'RU' ? 'Дата записи' : 'Log Date'}</th>
-                  <th style={{ padding: '1rem' }}>{language === 'RU' ? 'Канал' : 'Channel'}</th>
-                  <th style={{ padding: '1rem' }}>{language === 'RU' ? 'Категория' : 'Category'}</th>
-                  <th style={{ padding: '1rem' }}>{language === 'RU' ? 'Описание' : 'Description'}</th>
-                  <th style={{ padding: '1rem' }}>{language === 'RU' ? 'Сумма затрат' : 'Amount'}</th>
-                  <th style={{ padding: '1rem', width: '100px', textAlign: 'center' }}>{language === 'RU' ? 'Действие' : 'Action'}</th>
-                </tr>
-              </thead>
-              <tbody>
+         <div style={{ overflowX: 'auto', width: '100%' }}>
+           <table className="purchases-table" style={{ width: '100%', minWidth: '700px', borderCollapse: 'collapse', textAlign: 'left' }}>
+             <thead>
+               <tr style={{ background: 'rgba(0,0,0,0.01)', borderBottom: '1px solid var(--surface-border)' }}>
+                 <th style={{ padding: '1rem' }}>{language === 'RU' ? 'Дата записи' : 'Log Date'}</th>
+                 <th style={{ padding: '1rem' }}>{language === 'RU' ? 'Канал' : 'Channel'}</th>
+                 <th style={{ padding: '1rem' }}>{language === 'RU' ? 'Категория' : 'Category'}</th>
+                 <th style={{ padding: '1rem' }}>{language === 'RU' ? 'Описание' : 'Description'}</th>
+                 <th style={{ padding: '1rem' }}>{language === 'RU' ? 'Сумма затрат' : 'Amount'}</th>
+                 <th style={{ padding: '1rem', width: '100px', textAlign: 'center' }}>{language === 'RU' ? 'Действие' : 'Action'}</th>
+               </tr>
+             </thead>
+             <tbody>
                 {filteredExpenses.map((e) => (
-                  <tr key={e.id} style={{ borderBottom: '1px solid var(--surface-border)', transition: 'background 0.2s' }}>
-                    <td style={{ padding: '1rem', fontSize: '0.85rem' }}>{new Date(e.createdAt).toLocaleString()}</td>
-                    <td style={{ padding: '1rem' }}>
-                      <span className={`badge ${e.channel === 'PHYSICAL' ? 'badge-pink' : 'badge-violet'}`} style={{ display: 'inline-flex', fontSize: '0.7rem' }}>
+                 <tr key={e.id} style={{ borderBottom: '1px solid var(--surface-border)', transition: 'background 0.2s' }}>
+                   <td style={{ padding: '1rem', fontSize: '0.85rem' }}>{new Date(e.createdAt).toLocaleString()}</td>
+                   <td style={{ padding: '1rem' }}>
+                     <span className={`badge ${e.channel === 'PHYSICAL' ? 'badge-pink' : 'badge-violet'}`} style={{ display: 'inline-flex', fontSize: '0.7rem' }}>
                         {e.channel === 'PHYSICAL' 
                           ? (language === 'RU' ? 'Магазин' : 'Retail') 
                           : (language === 'RU' ? 'Сайт' : 'Online')}
-                      </span>
-                    </td>
-                    <td style={{ padding: '1rem', fontWeight: 600, fontSize: '0.85rem' }}>{e.category}</td>
-                    <td style={{ padding: '1rem', fontSize: '0.9rem' }}>{e.description}</td>
-                    <td style={{ padding: '1rem', fontFamily: 'Outfit, sans-serif', fontWeight: 700, color: 'var(--error)', fontSize: '0.95rem' }}>
-                      -${e.amount.toFixed(2)}
-                    </td>
-                    <td style={{ padding: '1rem', textAlign: 'center' }}>
-                      <button 
+                     </span>
+                   </td>
+                   <td style={{ padding: '1rem', fontWeight: 600, fontSize: '0.85rem' }}>{e.category}</td>
+                   <td style={{ padding: '1rem', fontSize: '0.9rem' }}>{e.description}</td>
+                   <td style={{ padding: '1rem', fontWeight: 700, color: 'var(--error)', fontSize: '0.95rem' }}>
+                      -{fmtMoney(e.amount)}
+                   </td>
+                   <td style={{ padding: '1rem', textAlign: 'center' }}>
+                     <button 
                         className="btn btn-danger btn-sm" 
                         onClick={() => handleDeleteExpense(e.id, e.description, e.amount)}
                         style={{ padding: '0.25rem 0.5rem', fontSize: '0.75rem' }}
                         title={language === 'RU' ? 'Удалить запись' : 'Delete cost entry'}
                       >
-                        🗑️ {language === 'RU' ? 'Удалить' : 'Delete'}
-                      </button>
-                    </td>
-                  </tr>
+                         {language === 'RU' ? 'Удалить' : 'Delete'}
+                     </button>
+                   </td>
+                 </tr>
                 ))}
-              </tbody>
-            </table>
-          </div>
+             </tbody>
+           </table>
+         </div>
         )}
-      </div>
+     </div>
 
       {/* Log Expense Modal */}
       {isModalOpen && mounted && createPortal(
-        <div className="modal-backdrop" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
-          <div className="modal-content" style={{ maxWidth: '520px', width: '90vw', backgroundColor: 'var(--surface-base)', color: 'var(--text-main)', padding: '1.75rem', borderRadius: 'var(--radius-xl)', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.15)' }}>
+       <div className="modal-backdrop" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
+         <div className="modal-content" style={{ maxWidth: '520px', width: '90vw', backgroundColor: 'var(--surface-base)', color: 'var(--text-main)', padding: '1.75rem', borderRadius: 'var(--radius-xl)', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.15)' }}>
             
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #e5e7eb', paddingBottom: '0.75rem', marginBottom: '1.25rem' }}>
-              <h2 style={{ fontSize: '1.35rem', fontWeight: 800, margin: 0, fontFamily: 'Outfit, sans-serif' }}>
-                ✏️ {language === 'RU' ? 'Внести операционные расходы' : 'Log Storefront Cost'}
-              </h2>
-              <button onClick={() => setIsModalOpen(false)} style={{ background: 'transparent', border: 'none', fontSize: '1.5rem', cursor: 'pointer', color: '#9ca3af' }}>&times;</button>
-            </div>
+           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--surface-border)', paddingBottom: '0.75rem', marginBottom: '1.25rem' }}>
+             <h2 style={{ fontSize: '1.35rem', fontWeight: 800, margin: 0, fontFamily: 'Outfit, sans-serif' }}>
+                 {language === 'RU' ? 'Внести операционные расходы' : 'Log Storefront Cost'}
+             </h2>
+             <button onClick={() => setIsModalOpen(false)} style={{ background: 'transparent', border: 'none', fontSize: '1.5rem', cursor: 'pointer', color: '#9ca3af' }}>&times;</button>
+           </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+           <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
               
               {/* Channel Switch buttons */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-                <label className="item-label" style={{ fontSize: '0.75rem', fontWeight: 700, color: '#4b5563', textTransform: 'uppercase' }}>
+             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+               <label className="item-label" style={{ fontSize: '0.75rem', fontWeight: 700, color: '#4b5563', }}>
                   {language === 'RU' ? 'Канал расходов (Где тратится?)' : 'Operational Cost Channel'}
-                </label>
-                <div style={{ display: 'flex', gap: '0.5rem', background: '#f3f4f6', padding: '0.25rem', borderRadius: 'var(--radius-lg)' }}>
-                  <button 
+               </label>
+               <div style={{ display: 'flex', gap: '0.5rem', background: '#f3f4f6', padding: '0.25rem', borderRadius: 'var(--radius-lg)' }}>
+                 <button 
                     onClick={() => handleChannelChange('PHYSICAL')}
                     style={{ 
                       flex: 1, 
@@ -524,14 +527,14 @@ export default function ExpensesPage() {
                       fontWeight: 600, 
                       borderRadius: 'var(--radius-md)', 
                       background: channel === 'PHYSICAL' ? '#fff' : 'transparent',
-                      color: channel === 'PHYSICAL' ? 'hsl(330, 70%, 45%)' : '#6b7280',
+                      color: channel === 'PHYSICAL' ? 'var(--primary-hover)' : '#6b7280',
                       boxShadow: channel === 'PHYSICAL' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none',
-                      transition: 'all 0.2s'
+                      transition: 'var(--transition)'
                     }}
                   >
-                    🌸 {language === 'RU' ? 'Физический магазин' : 'Physical Retail'}
-                  </button>
-                  <button 
+                     {language === 'RU' ? 'Физический магазин' : 'Physical Retail'}
+                 </button>
+                 <button 
                     onClick={() => handleChannelChange('ONLINE')}
                     style={{ 
                       flex: 1, 
@@ -540,22 +543,22 @@ export default function ExpensesPage() {
                       fontWeight: 600, 
                       borderRadius: 'var(--radius-md)', 
                       background: channel === 'ONLINE' ? '#fff' : 'transparent',
-                      color: channel === 'ONLINE' ? 'hsl(270, 60%, 40%)' : '#6b7280',
+                      color: channel === 'ONLINE' ? 'var(--text-secondary)' : '#6b7280',
                       boxShadow: channel === 'ONLINE' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none',
-                      transition: 'all 0.2s'
+                      transition: 'var(--transition)'
                     }}
                   >
-                    🌐 {language === 'RU' ? 'Интернет-магазин' : 'Online E-com'}
-                  </button>
-                </div>
-              </div>
+                     {language === 'RU' ? 'Интернет-магазин' : 'Online E-com'}
+                 </button>
+               </div>
+             </div>
 
               {/* Description */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-                <label className="item-label" style={{ fontSize: '0.75rem', fontWeight: 700, color: '#4b5563', textTransform: 'uppercase' }}>
+             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+               <label className="item-label" style={{ fontSize: '0.75rem', fontWeight: 700, color: '#4b5563', }}>
                   {language === 'RU' ? 'Описание операции' : 'Transaction description'}
-                </label>
-                <input 
+               </label>
+               <input 
                   type="text" 
                   placeholder={channel === 'PHYSICAL' ? (language === 'RU' ? 'Например: Аренда за май' : 'E.g. Rent for May') : (language === 'RU' ? 'Например: Хостинг серверов AWS' : 'E.g. AWS server hosting')}
                   value={description}
@@ -563,14 +566,14 @@ export default function ExpensesPage() {
                   style={{ padding: '0.55rem 0.75rem', border: '1px solid #d1d5db', borderRadius: 'var(--radius-md)', width: '100%', outline: 'none' }}
                   required
                 />
-              </div>
+             </div>
 
               {/* Amount */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-                <label className="item-label" style={{ fontSize: '0.75rem', fontWeight: 700, color: '#4b5563', textTransform: 'uppercase' }}>
+             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+               <label className="item-label" style={{ fontSize: '0.75rem', fontWeight: 700, color: '#4b5563', }}>
                   {language === 'RU' ? 'Сумма затрат ($)' : 'Cost amount ($)'}
-                </label>
-                <input 
+               </label>
+               <input 
                   type="number" 
                   min="0.01" 
                   step="0.01" 
@@ -580,34 +583,34 @@ export default function ExpensesPage() {
                   style={{ padding: '0.55rem 0.75rem', border: '1px solid #d1d5db', borderRadius: 'var(--radius-md)', width: '100%', outline: 'none', fontWeight: 700 }}
                   required
                 />
-              </div>
+             </div>
 
               {/* Category */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-                <label className="item-label" style={{ fontSize: '0.75rem', fontWeight: 700, color: '#4b5563', textTransform: 'uppercase' }}>
+             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+               <label className="item-label" style={{ fontSize: '0.75rem', fontWeight: 700, color: '#4b5563', }}>
                   {language === 'RU' ? 'Категория расхода' : 'Cost Category'}
-                </label>
-                <select 
+               </label>
+               <select 
                   className="input-field"
                   onChange={(e) => handleCategoryChange(e.target.value)}
                   style={{ padding: '0.55rem 0.75rem', width: '100%', outline: 'none' }}
                 >
                   {presetCategories[channel].map(cat => (
-                    <option key={cat.id} value={cat[language === 'RU' ? 'RU' : 'EN']}>
+                   <option key={cat.id} value={cat[language === 'RU' ? 'RU' : 'EN']}>
                       {cat[language === 'RU' ? 'RU' : 'EN']}
-                    </option>
+                   </option>
                   ))}
-                  <option value="CUSTOM">{language === 'RU' ? '✍️ Своя категория...' : '✍️ Write custom category...'}</option>
-                </select>
-              </div>
+                 <option value="CUSTOM">{language === 'RU' ? 'Своя категория...' : 'Write custom category...'}</option>
+               </select>
+             </div>
 
               {/* Custom Category Input if selected */}
               {isCustomCategory && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', animation: 'fadeIn 0.2s' }}>
-                  <label className="item-label" style={{ fontSize: '0.75rem', fontWeight: 700, color: '#4b5563', textTransform: 'uppercase' }}>
+               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', animation: 'fadeIn 0.2s' }}>
+                 <label className="item-label" style={{ fontSize: '0.75rem', fontWeight: 700, color: '#4b5563', }}>
                     {language === 'RU' ? 'Введите новую категорию' : 'Enter custom category name'}
-                  </label>
-                  <input 
+                 </label>
+                 <input 
                     type="text" 
                     placeholder={language === 'RU' ? 'Например: Логистика, Упаковка' : 'E.g. Logistics, Materials'}
                     value={customCategory}
@@ -615,36 +618,36 @@ export default function ExpensesPage() {
                     style={{ padding: '0.55rem 0.75rem', border: '1px solid #d1d5db', borderRadius: 'var(--radius-md)', width: '100%', outline: 'none' }}
                     required
                   />
-                </div>
+               </div>
               )}
 
               {/* Action buttons */}
-              <div style={{ display: 'flex', gap: '0.75rem', marginTop: '0.75rem' }}>
-                <button 
+             <div style={{ display: 'flex', gap: '0.75rem', marginTop: '0.75rem' }}>
+               <button 
                   onClick={() => setIsModalOpen(false)}
                   className="btn btn-secondary"
                   style={{ flex: 1, padding: '0.65rem' }}
                   disabled={submitting}
                 >
                   {language === 'RU' ? 'Отмена' : 'Cancel'}
-                </button>
-                <button 
+               </button>
+               <button 
                   onClick={handleSaveExpense}
                   className="btn btn-primary"
                   style={{ flex: 1, padding: '0.65rem', fontWeight: 600 }}
                   disabled={submitting}
                 >
                   {submitting ? '...' : (language === 'RU' ? 'Сохранить' : 'Save')}
-                </button>
-              </div>
+               </button>
+             </div>
 
-            </div>
+           </div>
 
-          </div>
-        </div>,
+         </div>
+       </div>,
         document.body
       )}
 
-    </div>
+   </div>
   );
 }

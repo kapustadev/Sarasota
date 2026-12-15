@@ -1,7 +1,10 @@
 import { NextResponse } from 'next/server';
+import { requireOwner } from '@/lib/require-owner';
 import { prisma } from '@/lib/prisma';
 
-export async function POST() {
+export async function POST(req: Request) {
+  const denied = requireOwner(req);
+  if (denied) return denied;
   try {
     // Run database transactions to completely cleanse test logs
     await prisma.$transaction([

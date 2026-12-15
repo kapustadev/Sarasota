@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { requireOwner } from '@/lib/require-owner';
 import { prisma } from '@/lib/prisma';
 import fs from 'fs';
 import path from 'path';
@@ -7,6 +8,8 @@ import { BACKUP_DIR } from '@/lib/backups';
 const PRISMA_DIR = BACKUP_DIR;
 
 export async function POST(req: Request) {
+  const denied = requireOwner(req);
+  if (denied) return denied;
   try {
     const body = await req.json();
     

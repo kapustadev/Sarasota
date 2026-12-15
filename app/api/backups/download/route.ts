@@ -1,6 +1,7 @@
 export const dynamic = 'force-dynamic';
 
 import { NextResponse } from 'next/server';
+import { requireOwner } from '@/lib/require-owner';
 import fs from 'fs';
 import path from 'path';
 import { BACKUP_DIR, isSafeBackupName } from '@/lib/backups';
@@ -8,6 +9,8 @@ import { BACKUP_DIR, isSafeBackupName } from '@/lib/backups';
 const PRISMA_DIR = BACKUP_DIR;
 
 export async function GET(req: Request) {
+  const denied = requireOwner(req);
+  if (denied) return denied;
   try {
     const { searchParams } = new URL(req.url);
     const filename = searchParams.get('filename');

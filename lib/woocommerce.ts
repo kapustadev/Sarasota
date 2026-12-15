@@ -1,4 +1,3 @@
-import { prisma } from './prisma';
 
 export interface WcProductVariation {
   id: number;
@@ -40,20 +39,26 @@ export interface WcProduct {
   images?: Array<{ id: number; src: string; alt?: string }>;
 }
 
-const WP_URL = 'https://sarasotaflowersgifts.com/';
-const CK = process.env.WP_CONSUMER_KEY || 'ck_0681c831858d16e8cbe03ed88e68bea5210f8cbe';
-const CS = process.env.WP_CONSUMER_SECRET || 'cs_ce9fd3d97bf03a9d0763ba175688221cbba32cbb';
+// WooCommerce credentials come only from environment variables.
+// Set them in Dokploy: WOOCOMMERCE_URL, WOOCOMMERCE_CONSUMER_KEY, WOOCOMMERCE_CONSUMER_SECRET.
+export function wooConfig() {
+  return {
+    url: (process.env.WOOCOMMERCE_URL || '').replace(/\/$/, ''),
+    key: process.env.WOOCOMMERCE_CONSUMER_KEY || '',
+    secret: process.env.WOOCOMMERCE_CONSUMER_SECRET || '',
+  };
+}
+export function wooConfigured() {
+  const c = wooConfig();
+  return Boolean(c.url && c.key && c.secret);
+}
 
 // Helper to make authenticated requests
 async function wcFetch(path: string, options: RequestInit = {}) {
-  // Query custom URL and credentials from database if configured
-  const dbUrlConfig = await prisma.wpConfig.findUnique({ where: { key: 'wordpress_url' } });
-  const dbCkConfig = await prisma.wpConfig.findUnique({ where: { key: 'wordpress_ck' } });
-  const dbCsConfig = await prisma.wpConfig.findUnique({ where: { key: 'wordpress_cs' } });
-
-  const baseUrl = dbUrlConfig ? dbUrlConfig.value : WP_URL;
-  const ck = dbCkConfig ? dbCkConfig.value : CK;
-  const cs = dbCsConfig ? dbCsConfig.value : CS;
+  const { url: baseUrl, key: ck, secret: cs } = wooConfig();
+  if (!baseUrl || !ck || !cs) {
+    throw new Error('WooCommerce is not configured: set WOOCOMMERCE_URL, WOOCOMMERCE_CONSUMER_KEY and WOOCOMMERCE_CONSUMER_SECRET');
+  }
 
   const url = `${baseUrl.replace(/\/$/, '')}/wp-json/wc/v3/${path}`;
   const authHeader = `Basic ${Buffer.from(`${ck}:${cs}`).toString('base64')}`;

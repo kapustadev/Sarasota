@@ -1,8 +1,11 @@
 import { NextResponse } from 'next/server';
+import { requireOwner } from '@/lib/require-owner';
 import fs from 'fs';
 import path from 'path';
 
-export async function POST() {
+export async function POST(req: Request) {
+  const denied = requireOwner(req);
+  if (denied) return denied;
   try {
     const dbPath = path.join(process.cwd(), 'prisma', 'dev.db');
     const dailyBackupPath = path.join(process.cwd(), 'prisma', 'dev.db.daily');

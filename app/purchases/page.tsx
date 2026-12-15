@@ -1,10 +1,11 @@
 'use client';
+import { fmtMoney, fmtQty } from '../../lib/format';
 
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useLanguage } from '../components/LanguageContext';
 import { useAuth } from '../components/AuthProvider';
-import { Building2, Globe, Truck, FileText, Phone, Edit, Trash2 } from 'lucide-react';
+import { Building2, Globe, Truck, FileText, Phone, Edit, Trash2, Plus, Search, RotateCcw, Pencil, Save, Check, Users, Building } from 'lucide-react';
 
 interface PurchaseItem {
   productId?: string;
@@ -102,7 +103,7 @@ export default function PurchasesPage() {
 
   const scannerInputRef = useRef<HTMLInputElement>(null);
 
-  const { t, language } = useLanguage();
+  const { t, language, tr } = useLanguage();
   const { user } = useAuth();
   const userRole = user?.role || 'EMPLOYEE';
 
@@ -576,60 +577,60 @@ export default function PurchasesPage() {
   };
 
   return (
-    <div className="purchases-dashboard fade-in">
-      <header className="page-header">
-        <div className="title-section">
-          <h1>{t('purchases.title')}</h1>
-          <p className="subtitle">Поступления от поставщиков, аналитика и автоматическое оприходование</p>
-        </div>
-        <div className="header-actions">
-          <button 
+   <div className="purchases-dashboard fade-in">
+     <header className="page-header">
+       <div className="title-section">
+         <h1>{t('purchases.title')}</h1>
+         <p className="subtitle">{tr('Поступления от поставщиков, аналитика и автоматическое оприходование', 'Supplier deliveries and automatic stock receipt')}</p>
+       </div>
+       <div className="header-actions">
+         <button 
             className="btn btn-secondary" 
            
             onClick={() => setIsSupplierModalOpen(true)} 
             style={{ height: '38px', padding: '0 1rem', display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 600, border: '1px solid var(--surface-border)', color: 'var(--text-main)' }}
           >
-            ➕ Поставщик
-          </button>
-          <button className="btn btn-primary" onClick={openNewPurchaseModal} style={{ height: '38px', padding: '0 1.25rem', display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 600 }}>
-            <span style={{ fontSize: '1.2rem' }}>➕</span> Новая закупка
-          </button>
-        </div>
-      </header>
+             <Plus size={16} strokeWidth={1.5} /> {tr('Поставщик', 'Supplier')}
+         </button>
+         <button className="btn btn-primary" onClick={openNewPurchaseModal} style={{ height: '38px', padding: '0 1.25rem', display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 600 }}>
+           <Plus size={16} strokeWidth={1.5} /> {tr('Новая закупка', 'New purchase')}
+         </button>
+       </div>
+     </header>
 
       {/* Stats Section */}
-      <div className="purchases-grid">
-        <div className="glass-card stat-card fade-in delay-1">
-          <h3>Всего закуплено</h3>
-          <p className="stat-value text-success">${stats.totalSpent.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
-          <p className="stat-sub">За выбранный период / фильтры</p>
-        </div>
-        <div className="glass-card stat-card fade-in delay-2">
-          <h3>Количество накладных</h3>
-          <p className="stat-value">{stats.totalInvoices}</p>
-          <p className="stat-sub">Проведенных поставок</p>
-        </div>
-        <div className="glass-card stat-card fade-in delay-3">
-          <h3>Принято единиц товара</h3>
-          <p className="stat-value font-bold">{stats.totalItemsCount.toFixed(0)} шт</p>
-          <p className="stat-sub">Поступило на склад</p>
-        </div>
-      </div>
+     <div className="purchases-grid">
+       <div className="glass-card stat-card fade-in delay-1">
+         <h3>{tr('Всего закуплено', 'Total purchased')}</h3>
+         <p className="stat-value text-success">{fmtMoney(stats.totalSpent)}</p>
+         <p className="stat-sub">{tr('За выбранный период / фильтры', 'For the selected period')}</p>
+       </div>
+       <div className="glass-card stat-card fade-in delay-2">
+         <h3>{tr('Количество накладных', 'Invoices')}</h3>
+         <p className="stat-value">{stats.totalInvoices}</p>
+         <p className="stat-sub">{tr('Проведенных поставок', 'Deliveries received')}</p>
+       </div>
+       <div className="glass-card stat-card fade-in delay-3">
+         <h3>{tr('Принято единиц товара', 'Items received')}</h3>
+         <p className="stat-value font-bold">{stats.totalItemsCount.toFixed(0)} шт</p>
+         <p className="stat-sub">{tr('Поступило на склад', 'Added to stock')}</p>
+       </div>
+     </div>
 
       {/* Suppliers Grid Block */}
-      <div className="glass-card p-6 mt-6 fade-in delay-2">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
-          <h2 style={{ margin: 0, fontSize: '1.2rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <span><Building2 size={18} style={{ display: 'inline', verticalAlign: 'text-bottom', marginRight: '0.25rem' }} /> Справочник поставщиков</span>
-          </h2>
-        </div>
+     <div className="glass-card p-6 mt-6 fade-in delay-2">
+       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
+         <h2 style={{ margin: 0, fontSize: '1.2rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+           <span><Building2 size={18} style={{ display: 'inline', verticalAlign: 'text-bottom', marginRight: '0.25rem' }} /> {tr('Справочник поставщиков', 'Supplier directory')}</span>
+         </h2>
+       </div>
         
         {suppliers.length === 0 ? (
-          <div style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '1rem' }}>
-            Поставщики не найдены.
-          </div>
+         <div style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '1rem' }}>
+            {tr('Поставщики не найдены.', 'No suppliers found.')}
+         </div>
         ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gap: '1rem' }}>
+         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gap: '1rem' }}>
             {suppliers.map(sup => {
               // Calculate stats for this supplier from purchases
               const supplierPurchases = purchases.filter(p => p.supplier.toLowerCase() === sup.name.toLowerCase());
@@ -637,7 +638,7 @@ export default function PurchasesPage() {
               const totalSpent = supplierPurchases.reduce((sum, p) => sum + p.totalAmount, 0);
 
               return (
-                <div 
+               <div 
                   key={sup.id} 
                   className="supplier-card"
                   onClick={() => openSupplierDetailsModal(sup, supplierPurchases)}
@@ -647,48 +648,48 @@ export default function PurchasesPage() {
                     border: '1px solid var(--surface-border)', 
                     borderRadius: 'var(--radius-lg)',
                     cursor: 'pointer',
-                    transition: 'all 0.2s',
+                    transition: 'var(--transition)',
                     position: 'relative',
                     boxShadow: '0 2px 5px rgba(0,0,0,0.02)'
                   }}
                   onMouseOver={(e) => { e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.boxShadow = '0 6px 12px rgba(0,0,0,0.05)'; }}
                   onMouseOut={(e) => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 2px 5px rgba(0,0,0,0.02)'; }}
                 >
-                  <div style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-main)', marginBottom: '0.25rem', paddingRight: '3rem' }}>
+                 <div style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-main)', marginBottom: '0.25rem', paddingRight: '3rem' }}>
                     {sup.name}
-                  </div>
-                  <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '0.75rem' }}>
-                    <Globe size={12} style={{ display: 'inline', marginRight: '0.25rem', verticalAlign: 'text-bottom' }} /> {sup.country}
-                  </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', fontSize: '0.85rem' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                      <span style={{ color: 'var(--text-muted)' }}>Сумма закупок:</span>
-                      <span style={{ fontWeight: 600 }}>${totalSpent.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-                    </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                      <span style={{ color: 'var(--text-muted)' }}>Накладных:</span>
-                      <span style={{ fontWeight: 600 }}>{supplierPurchases.length}</span>
-                    </div>
-                  </div>
+                 </div>
+                 <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '0.75rem' }}>
+                   <Globe size={12} style={{ display: 'inline', marginRight: '0.25rem', verticalAlign: 'text-bottom' }} /> {sup.country}
+                 </div>
+                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', fontSize: '0.85rem' }}>
+                   <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                     <span style={{ color: 'var(--text-muted)' }}>{tr('Сумма закупок:', 'Total purchases:')}</span>
+                     <span style={{ fontWeight: 600 }}>{fmtMoney(totalSpent)}</span>
+                   </div>
+                   <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                     <span style={{ color: 'var(--text-muted)' }}>{tr('Накладных:', 'Invoices:')}</span>
+                     <span style={{ fontWeight: 600 }}>{supplierPurchases.length}</span>
+                   </div>
+                 </div>
                   {inTransitCount > 0 && (
-                    <div style={{ position: 'absolute', top: '1rem', right: '1rem', background: 'hsl(40, 90%, 50%)', color: 'white', fontSize: '0.65rem', fontWeight: 700, padding: '0.25rem 0.5rem', borderRadius: 'var(--radius-pill)', boxShadow: '0 2px 4px rgba(0,0,0,0.1)' }}>
-                      <Truck size={12} style={{ display: 'inline', marginRight: '0.25rem', verticalAlign: 'text-bottom' }} /> В пути: {inTransitCount}
-                    </div>
+                   <div style={{ position: 'absolute', top: '1rem', right: '1rem', background: 'hsl(40, 90%, 50%)', color: 'white', fontSize: '0.65rem', fontWeight: 700, padding: '0.25rem 0.5rem', borderRadius: 'var(--radius-pill)', boxShadow: '0 2px 4px rgba(0,0,0,0.1)' }}>
+                     <Truck size={12} style={{ display: 'inline', marginRight: '0.25rem', verticalAlign: 'text-bottom' }} /> В пути: {inTransitCount}
+                   </div>
                   )}
-                </div>
+               </div>
               );
             })}
-          </div>
+         </div>
         )}
-      </div>
+     </div>
 
       {/* Extensive Advanced Filters Panel */}
-      <div className="glass-card p-6 mt-6 fade-in delay-3" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--surface-border)', paddingBottom: '0.75rem', flexWrap: 'wrap', gap: '0.5rem' }}>
-          <h2 style={{ margin: 0, fontSize: '1.2rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <span>🔍 Расширенная фильтрация поставок</span>
-          </h2>
-          <button 
+     <div className="glass-card p-6 mt-6 fade-in delay-3" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--surface-border)', paddingBottom: '0.75rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+         <h2 style={{ margin: 0, fontSize: '1.2rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}><Search size={16} strokeWidth={1.5} /> {tr('Фильтры поставок', 'Delivery filters')}</span>
+         </h2>
+         <button 
             onClick={() => {
               setSupplierFilter('ALL');
               setSearchQuery('');
@@ -712,370 +713,370 @@ export default function PurchasesPage() {
               padding: 0
             }}
           >
-            🔄 Сбросить все фильтры
-          </button>
-        </div>
+             {tr('Сбросить все фильтры', 'Clear all filters')}
+         </button>
+       </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1.25rem' }}>
+       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1.25rem' }}>
           {/* Column 1: Supplier & Category */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-            <div style={{ display: 'flex', flexDirection: 'column' }}>
-              <label style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '0.35rem', textTransform: 'uppercase', letterSpacing: '0.03em' }}>Поставщик</label>
-              <select 
+         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+           <div style={{ display: 'flex', flexDirection: 'column' }}>
+             <label style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '0.35rem', }}>{tr('Поставщик', 'Supplier')}</label>
+             <select 
                 value={supplierFilter} 
                 onChange={(e) => setSupplierFilter(e.target.value)}
                 className="input-field"
                 style={{ padding: '0.45rem', fontSize: '0.85rem', backgroundColor: 'var(--surface-base)' }}
               >
                 {uniqueSuppliers.map(sup => (
-                  <option key={sup} value={sup}>
+                 <option key={sup} value={sup}>
                     {sup === 'ALL' ? 'Все поставщики' : sup}
-                  </option>
+                 </option>
                 ))}
-              </select>
-            </div>
+             </select>
+           </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column' }}>
-              <label style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '0.35rem', textTransform: 'uppercase', letterSpacing: '0.03em' }}>Категория в накладной</label>
-              <select 
+           <div style={{ display: 'flex', flexDirection: 'column' }}>
+             <label style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '0.35rem', }}>{tr('Категория в накладной', 'Invoice category')}</label>
+             <select 
                 value={selectedCategory} 
                 onChange={(e) => setSelectedCategory(e.target.value)}
                 className="input-field"
                 style={{ padding: '0.45rem', fontSize: '0.85rem', backgroundColor: 'var(--surface-base)' }}
               >
-                <option value="ALL">Все категории</option>
-                <option value="FLOWER">Цветы</option>
-                <option value="PACKAGING">Упаковка</option>
-                <option value="MATERIAL">Материалы</option>
-                <option value="GIFT">Подарки</option>
-              </select>
-            </div>
-          </div>
+               <option value="ALL">{tr('Все категории', 'All categories')}</option>
+               <option value="FLOWER">{tr('Цветы', 'Flowers')}</option>
+               <option value="PACKAGING">{tr('Упаковка', 'Packaging')}</option>
+               <option value="MATERIAL">{tr('Материалы', 'Materials')}</option>
+               <option value="GIFT">{tr('Подарки', 'Gifts')}</option>
+             </select>
+           </div>
+         </div>
 
           {/* Column 2: Time Period & Date Range */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-            <div style={{ display: 'flex', flexDirection: 'column' }}>
-              <label style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '0.35rem', textTransform: 'uppercase', letterSpacing: '0.03em' }}>Временной период</label>
-              <select 
+         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+           <div style={{ display: 'flex', flexDirection: 'column' }}>
+             <label style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '0.35rem', }}>{tr('Временной период', 'Date range')}</label>
+             <select 
                 value={dateFilter} 
                 onChange={(e) => setDateFilter(e.target.value)}
                 className="input-field"
                 style={{ padding: '0.45rem', fontSize: '0.85rem', backgroundColor: 'var(--surface-base)' }}
               >
-                <option value="ALL">За всё время</option>
-                <option value="THIS_MONTH">Этот месяц</option>
-                <option value="LAST_MONTH">Прошлый месяц</option>
-                <option value="LAST_30_DAYS">Последние 30 дней</option>
-                <option value="LAST_90_DAYS">Последние 90 дней</option>
-                <option value="CUSTOM">Выбрать даты... 📅</option>
-              </select>
-            </div>
+               <option value="ALL">{tr('За всё время', 'All time')}</option>
+               <option value="THIS_MONTH">{tr('Этот месяц', 'This month')}</option>
+               <option value="LAST_MONTH">{tr('Прошлый месяц', 'Last month')}</option>
+               <option value="LAST_30_DAYS">{tr('Последние 30 дней', 'Last 30 days')}</option>
+               <option value="LAST_90_DAYS">{tr('Последние 90 дней', 'Last 90 days')}</option>
+               <option value="CUSTOM">{tr('Выбрать даты...', 'Custom dates…')} </option>
+             </select>
+           </div>
 
             {dateFilter === 'CUSTOM' && (
-              <div style={{ display: 'flex', gap: '0.5rem' }}>
-                <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
-                  <label style={{ fontSize: '0.65rem', fontWeight: 600, color: 'var(--text-muted)' }}>С</label>
-                  <input 
+             <div style={{ display: 'flex', gap: '0.5rem' }}>
+               <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+                 <label style={{ fontSize: '0.65rem', fontWeight: 600, color: 'var(--text-muted)' }}>{tr('С', 'From')}</label>
+                 <input 
                     type="date" 
                     value={startDate}
                     onChange={(e) => setStartDate(e.target.value)}
                     className="input-field"
                     style={{ padding: '0.35rem', fontSize: '0.8rem', backgroundColor: 'var(--surface-base)' }}
                   />
-                </div>
-                <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
-                  <label style={{ fontSize: '0.65rem', fontWeight: 600, color: 'var(--text-muted)' }}>По</label>
-                  <input 
+               </div>
+               <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+                 <label style={{ fontSize: '0.65rem', fontWeight: 600, color: 'var(--text-muted)' }}>{tr('По', 'To')}</label>
+                 <input 
                     type="date" 
                     value={endDate}
                     onChange={(e) => setEndDate(e.target.value)}
                     className="input-field"
                     style={{ padding: '0.35rem', fontSize: '0.8rem', backgroundColor: 'var(--surface-base)' }}
                   />
-                </div>
-              </div>
+               </div>
+             </div>
             )}
-          </div>
+         </div>
 
           {/* Column 3: Amount Range */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-            <div style={{ display: 'flex', flexDirection: 'column' }}>
-              <label style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '0.35rem', textTransform: 'uppercase', letterSpacing: '0.03em' }}>Сумма накладной ($)</label>
-              <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-                <input 
+         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+           <div style={{ display: 'flex', flexDirection: 'column' }}>
+             <label style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '0.35rem', }}>{tr('Сумма накладной ($)', 'Invoice amount ($)')}</label>
+             <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+               <input 
                   type="number" 
-                  placeholder="От"
+                  placeholder={tr('От', 'From')}
                   value={minAmount}
                   onChange={(e) => setMinAmount(e.target.value)}
                   className="input-field"
                   style={{ padding: '0.45rem', fontSize: '0.85rem', backgroundColor: 'var(--surface-base)', flex: 1 }}
                 />
-                <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>—</span>
-                <input 
+               <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>—</span>
+               <input 
                   type="number" 
-                  placeholder="До"
+                  placeholder={tr('До', 'To')}
                   value={maxAmount}
                   onChange={(e) => setMaxAmount(e.target.value)}
                   className="input-field"
                   style={{ padding: '0.45rem', fontSize: '0.85rem', backgroundColor: 'var(--surface-base)', flex: 1 }}
                 />
-              </div>
-            </div>
-          </div>
+             </div>
+           </div>
+         </div>
 
           {/* Column 4: Quick Search */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-            <div style={{ display: 'flex', flexDirection: 'column' }}>
-              <label style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '0.35rem', textTransform: 'uppercase', letterSpacing: '0.03em' }}>Текстовый поиск</label>
-              <input 
+         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+           <div style={{ display: 'flex', flexDirection: 'column' }}>
+             <label style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '0.35rem', }}>{tr('Текстовый поиск', 'Text search')}</label>
+             <input 
                 type="text" 
-                placeholder="Поиск по накладной, артикулу, товару..."
+                placeholder={tr('Поиск по накладной, артикулу, товару...', 'Search by invoice, SKU or product…')}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="input-field"
                 style={{ padding: '0.45rem', fontSize: '0.85rem', backgroundColor: 'var(--surface-base)' }}
               />
-            </div>
-          </div>
-        </div>
-      </div>
+           </div>
+         </div>
+       </div>
+     </div>
 
       {/* History table */}
-      <div className="table-wrapper glass-card mt-6 fade-in delay-3">
-        <div className="table-header p-6">
-          <h2>{t('purchases.history')}</h2>
-        </div>
+     <div className="table-wrapper glass-card mt-6 fade-in delay-3">
+       <div className="table-header p-6">
+         <h2>{t('purchases.history')}</h2>
+       </div>
         {loading ? (
-          <div style={{ padding: '3rem', textAlign: 'center', color: 'var(--primary)' }}>
-            <div className="spinner" style={{ margin: '0 auto 1rem auto' }}></div>
-            Загрузка закупок...
-          </div>
+         <div style={{ padding: '3rem', textAlign: 'center', color: 'var(--primary)' }}>
+           <div className="spinner" style={{ margin: '0 auto 1rem auto' }}></div>
+            {tr('Загрузка закупок...', 'Loading purchases…')}
+         </div>
         ) : filteredPurchases.length === 0 ? (
-          <div style={{ padding: '3rem', textAlign: 'center', color: 'var(--text-muted)' }}>
-            История закупок пуста или ничего не найдено по фильтрам.
-          </div>
+         <div style={{ padding: '3rem', textAlign: 'center', color: 'var(--text-muted)' }}>
+            {tr('История закупок пуста или ничего не найдено по фильтрам.', 'No purchases yet, or nothing matches the filters.')}
+         </div>
         ) : (
-          <>
-            <div className="desktop-table-container" style={{ overflowX: 'auto', width: '100%' }}>
-              <table className="purchases-table" style={{ minWidth: '950px' }}>
-                <thead>
-                  <tr>
-                    <th>Дата поступления</th>
-                    <th>Поставщик</th>
-                    <th>Накладная</th>
-                    <th>Кол-во позиций</th>
-                    <th>Сумма закупки</th>
-                    <th>Принял</th>
-                    <th>Действие</th>
-                  </tr>
-                </thead>
-                <tbody>
+         <>
+           <div className="desktop-table-container" style={{ overflowX: 'auto', width: '100%' }}>
+             <table className="purchases-table" style={{ minWidth: '950px' }}>
+               <thead>
+                 <tr>
+                   <th>{tr('Дата поступления', 'Received')}</th>
+                   <th>{tr('Поставщик', 'Supplier')}</th>
+                   <th>{tr('Накладная', 'Invoice')}</th>
+                   <th>{tr('Кол-во позиций', 'Items')}</th>
+                   <th>{tr('Сумма закупки', 'Purchase total')}</th>
+                   <th>{tr('Принял', 'Received by')}</th>
+                   <th>{tr('Действие', 'Action')}</th>
+                 </tr>
+               </thead>
+               <tbody>
                   {filteredPurchases.map((p) => (
-                    <tr key={p.id} className="fade-in purchase-row">
-                      <td className="date-cell" style={{ fontSize: '0.85rem' }}>{new Date(p.createdAt).toLocaleString()}</td>
-                      <td className="supplier-cell">
-                        <div style={{ fontWeight: 600 }}>{p.supplier}</div>
+                   <tr key={p.id} className="fade-in purchase-row">
+                     <td className="date-cell" style={{ fontSize: '0.85rem' }}>{new Date(p.createdAt).toLocaleString()}</td>
+                     <td className="supplier-cell">
+                       <div style={{ fontWeight: 600 }}>{p.supplier}</div>
                         {(() => {
                           const profile = suppliers.find(s => s.name.toLowerCase() === p.supplier.toLowerCase());
                           if (profile) {
                             return (
-                              <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.15rem', display: 'flex', flexDirection: 'column', gap: '0.05rem' }}>
-                                <span>🌍 {profile.country} | 📄 Код: {profile.taxId}</span>
-                                <span style={{ fontSize: '0.7rem', opacity: 0.85, whiteSpace: 'nowrap', overflow: 'hidden', direction: 'ltr', textOverflow: 'ellipsis', maxWidth: '200px' }} title={profile.legalAddress}>📍 {profile.legalAddress}</span>
-                              </div>
+                             <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.15rem', display: 'flex', flexDirection: 'column', gap: '0.05rem' }}>
+                               <span> {profile.country} |  Код: {profile.taxId}</span>
+                               <span style={{ fontSize: '0.7rem', opacity: 0.85, whiteSpace: 'nowrap', overflow: 'hidden', direction: 'ltr', textOverflow: 'ellipsis', maxWidth: '200px' }} title={profile.legalAddress}> {profile.legalAddress}</span>
+                             </div>
                             );
                           }
                           return null;
                         })()}
-                      </td>
-                      <td>
+                     </td>
+                     <td>
                         {p.invoiceNumber ? (
-                          <span className="badge badge-orange">{p.invoiceNumber}</span>
+                         <span className="badge badge-orange">{p.invoiceNumber}</span>
                         ) : (
-                          <span className="text-muted" style={{ fontSize: '0.8rem' }}>б/н</span>
+                         <span className="text-muted" style={{ fontSize: '0.8rem' }}>{tr('б/н', 'No #')}</span>
                         )}
                         {p.status === 'IN_TRANSIT' ? (
-                          <span className="badge" style={{ background: 'hsl(40, 90%, 50%)', color: 'white', marginLeft: '0.5rem' }}>🚚 В дороге</span>
+                         <span className="badge" style={{ background: 'hsl(40, 90%, 50%)', color: 'white', marginLeft: '0.5rem' }}> {tr('В дороге', 'In transit')}</span>
                         ) : (
-                          <span className="badge" style={{ background: 'var(--success)', color: 'white', marginLeft: '0.5rem' }}>📦 Доставлена</span>
+                         <span className="badge" style={{ background: 'var(--success)', color: 'white', marginLeft: '0.5rem' }}> {tr('Доставлена', 'Delivered')}</span>
                         )}
-                      </td>
-                      <td>{p.items.length} шт.</td>
-                      <td className="amount-cell text-success">${p.totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-                      <td><span className="role-badge worker" style={{ display: 'inline-flex', fontSize: '0.7rem', padding: '0.2rem 0.6rem', whiteSpace: 'nowrap', alignItems: 'center' }}>👤 {p.userId}</span></td>
-                      <td>
-                        <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
-                          <button 
+                     </td>
+                     <td>{p.items.length} шт.</td>
+                     <td className="amount-cell text-success">{fmtMoney(p.totalAmount)}</td>
+                     <td><span className="role-badge worker" style={{ display: 'inline-flex', fontSize: '0.7rem', padding: '0.2rem 0.6rem', whiteSpace: 'nowrap', alignItems: 'center' }}> {p.userId}</span></td>
+                     <td>
+                       <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
+                         <button 
                             className="btn btn-secondary btn-sm"
                             onClick={() => setSelectedPurchaseDetails(p)}
                             style={{ padding: '0.3rem 0.6rem', fontSize: '0.8rem', whiteSpace: 'nowrap', fontWeight: 600, border: '1px solid var(--surface-border)', display: 'inline-flex', alignItems: 'center', gap: '0.2rem' }}
-                            title="Показать подробный состав"
+                            title={tr('Показать подробный состав', 'View details')}
                           >
-                            🔍 Подробнее
-                          </button>
+                             {tr('Подробнее', 'Details')}
+                         </button>
                           {p.status === 'IN_TRANSIT' && (
-                            <button 
+                           <button 
                               className="btn btn-primary btn-sm" 
                              
                               onClick={() => handleReceivePurchase(p)} 
                               style={{ padding: '0.3rem 0.6rem', fontSize: '0.8rem', whiteSpace: 'nowrap', fontWeight: 600, border: 'none', background: 'var(--success)', display: 'inline-flex', alignItems: 'center', gap: '0.2rem' }}
-                              title="Принять товары на склад"
+                              title={tr('Принять товары на склад', 'Receive into stock')}
                             >
-                              📦 Получить
-                            </button>
+                               {tr('Получить', 'Receive')}
+                           </button>
                           )}
-                          <button 
+                         <button 
                             className="btn btn-secondary btn-sm" 
                            
                             onClick={() => openEditPurchaseModal(p)} 
                             style={{ padding: '0.3rem 0.6rem', fontSize: '0.8rem', whiteSpace: 'nowrap', fontWeight: 600, border: '1px solid var(--surface-border)', display: 'inline-flex', alignItems: 'center', gap: '0.2rem' }}
-                            title="Редактировать накладную"
+                            title={tr('Редактировать накладную', 'Edit invoice')}
                           >
-                            ✏️ Изменить
-                          </button>
-                          <button 
+                             {tr('Изменить', 'Edit')}
+                         </button>
+                         <button 
                             className="btn btn-danger btn-sm" 
                            
                             onClick={() => handleDeletePurchase(p.id, p.supplier, p.invoiceNumber)} 
                             style={{ padding: '0.3rem 0.6rem', fontSize: '0.8rem', whiteSpace: 'nowrap', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '0.2rem' }}
-                            title="Удалить накладную"
+                            title={tr('Удалить накладную', 'Delete invoice')}
                           >
-                            🗑️ Удалить
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
+                             {tr('Удалить', 'Delete')}
+                         </button>
+                       </div>
+                     </td>
+                   </tr>
                   ))}
-                </tbody>
-              </table>
-            </div>
+               </tbody>
+             </table>
+           </div>
 
-            <div className="mobile-cards-container">
+           <div className="mobile-cards-container">
               {filteredPurchases.map((p) => (
-                <div key={p.id} className="glass-card purchase-mobile-card fade-in delay-1" style={{ padding: '1rem', display: 'flex', flexDirection: 'column', gap: '0.75rem', marginBottom: '1rem' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: '1px solid var(--surface-border)', paddingBottom: '0.5rem' }}>
-                    <div>
-                      <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{new Date(p.createdAt).toLocaleDateString()}</span>
-                      <div style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--text-main)', marginTop: '0.15rem' }}>{p.supplier}</div>
-                    </div>
-                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '0.25rem' }}>
+               <div key={p.id} className="glass-card purchase-mobile-card fade-in delay-1" style={{ padding: '1rem', display: 'flex', flexDirection: 'column', gap: '0.75rem', marginBottom: '1rem' }}>
+                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: '1px solid var(--surface-border)', paddingBottom: '0.5rem' }}>
+                   <div>
+                     <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{new Date(p.createdAt).toLocaleDateString()}</span>
+                     <div style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--text-main)', marginTop: '0.15rem' }}>{p.supplier}</div>
+                   </div>
+                   <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '0.25rem' }}>
                       {p.invoiceNumber ? (
-                        <span className="badge badge-orange">{p.invoiceNumber}</span>
+                       <span className="badge badge-orange">{p.invoiceNumber}</span>
                       ) : (
-                        <span className="text-muted" style={{ fontSize: '0.75rem' }}>б/н</span>
+                       <span className="text-muted" style={{ fontSize: '0.75rem' }}>{tr('б/н', 'No #')}</span>
                       )}
                       {p.status === 'IN_TRANSIT' ? (
-                        <span className="badge" style={{ background: 'hsl(40, 90%, 50%)', color: 'white', marginTop: '0.25rem' }}>🚚 В дороге</span>
+                       <span className="badge" style={{ background: 'hsl(40, 90%, 50%)', color: 'white', marginTop: '0.25rem' }}> {tr('В дороге', 'In transit')}</span>
                       ) : (
-                        <span className="badge" style={{ background: 'var(--success)', color: 'white', marginTop: '0.25rem' }}>📦 Доставлена</span>
+                       <span className="badge" style={{ background: 'var(--success)', color: 'white', marginTop: '0.25rem' }}> {tr('Доставлена', 'Delivered')}</span>
                       )}
-                      <span className="amount-cell text-success" style={{ fontSize: '1.05rem' }}>${p.totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-                    </div>
-                  </div>
+                     <span className="amount-cell text-success" style={{ fontSize: '1.05rem' }}>{fmtMoney(p.totalAmount)}</span>
+                   </div>
+                 </div>
                   
                   {/* Supplier Profile Info if found */}
                   {(() => {
                     const profile = suppliers.find(s => s.name.toLowerCase() === p.supplier.toLowerCase());
                     if (profile) {
                       return (
-                        <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', background: 'rgba(0,0,0,0.01)', padding: '0.5rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--surface-border)' }}>
-                          <div>🌍 {profile.country} | 📄 Код: {profile.taxId}</div>
-                          <div style={{ marginTop: '0.2rem' }}>📍 {profile.legalAddress}</div>
-                        </div>
+                       <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', background: 'rgba(0,0,0,0.01)', padding: '0.5rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--surface-border)' }}>
+                         <div> {profile.country} |  Код: {profile.taxId}</div>
+                         <div style={{ marginTop: '0.2rem' }}> {profile.legalAddress}</div>
+                       </div>
                       );
                     }
                     return null;
                   })()}
 
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                    <span>Количество позиций: <strong>{p.items.length} шт.</strong></span>
-                    <span>Принял: <span className="role-badge worker" style={{ display: 'inline-flex', fontSize: '0.65rem', padding: '0.1rem 0.4rem', border: 'none', whiteSpace: 'nowrap', alignItems: 'center' }}>👤 {p.userId}</span></span>
-                  </div>
+                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                   <span>{tr('Количество позиций:', 'Items:')} <strong>{p.items.length} шт.</strong></span>
+                   <span>{tr('Принял:', 'Received by:')} <span className="role-badge worker" style={{ display: 'inline-flex', fontSize: '0.65rem', padding: '0.1rem 0.4rem', border: 'none', whiteSpace: 'nowrap', alignItems: 'center' }}> {p.userId}</span></span>
+                 </div>
 
-                    <button 
+                   <button 
                       className="btn btn-secondary" 
                       onClick={() => setSelectedPurchaseDetails(p)}
                       style={{ padding: '0.5rem', fontSize: '0.85rem', fontWeight: 600, width: '100%', marginBottom: '0.5rem' }}
                     >
-                      🔍 Подробнее о составе ({p.items.length} шт.)
-                    </button>
+                       Подробнее о составе ({p.items.length} шт.)
+                   </button>
 
                     {p.status === 'IN_TRANSIT' && (
-                      <button 
+                     <button 
                         className="btn btn-primary" 
                        
                         onClick={() => handleReceivePurchase(p)} 
                         style={{ padding: '0.5rem', fontSize: '0.85rem', fontWeight: 600, width: '100%', background: 'var(--success)', border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.3rem', marginBottom: '0.5rem' }}
                       >
-                        📦 Получить на склад
-                      </button>
+                         {tr('Получить на склад', 'Receive into stock')}
+                     </button>
                     )}
 
-                    <div style={{ display: 'flex', gap: '0.5rem', width: '100%' }}>
-                    <button 
+                   <div style={{ display: 'flex', gap: '0.5rem', width: '100%' }}>
+                   <button 
                       className="btn btn-secondary" 
                      
                       onClick={() => openEditPurchaseModal(p)} 
                       style={{ flex: 1, padding: '0.5rem', fontSize: '0.85rem', fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.3rem' }}
                     >
-                      ✏️ Редактировать
-                    </button>
-                    <button 
+                       {tr('Редактировать', 'Edit')}
+                   </button>
+                   <button 
                       className="btn btn-danger" 
                      
                       onClick={() => handleDeletePurchase(p.id, p.supplier, p.invoiceNumber)} 
                       style={{ padding: '0.5rem 1rem', fontSize: '0.85rem', fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.3rem' }}
                     >
-                      🗑️ Удалить
-                    </button>
-                  </div>
-                </div>
+                       {tr('Удалить', 'Delete')}
+                   </button>
+                 </div>
+               </div>
               ))}
-            </div>
-          </>
+           </div>
+         </>
         )}
-      </div>
+     </div>
 
       {/* New / Edit Purchase Modal */}
       {isModalOpen && mounted && createPortal(
-        <div className="modal-backdrop">
-          <div className="modal-content" style={{ maxWidth: '1000px', width: '95vw', color: 'var(--text-main)' }}>
-            <div className="modal-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #e5e7eb', paddingBottom: '1rem', marginBottom: '1.5rem' }}>
-              <h2 style={{ margin: 0, fontSize: '1.5rem', fontWeight: 700, color: 'var(--text-main)' }}>
-                {editingPurchaseId ? `✏️ Редактирование закупки #${invoiceNumber || 'б/н'}` : '📈 Оприходование новой закупки'}
-              </h2>
-              <button onClick={() => { setIsModalOpen(false); setEditingPurchaseId(null); }} style={{ background: 'transparent', border: 'none', fontSize: '1.5rem', cursor: 'pointer', color: '#6b7280' }}>&times;</button>
-            </div>
+       <div className="modal-backdrop">
+         <div className="modal-content" style={{ maxWidth: '1000px', width: '95vw', color: 'var(--text-main)' }}>
+           <div className="modal-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--surface-border)', paddingBottom: '1rem', marginBottom: '1.5rem' }}>
+             <h2 style={{ margin: 0, fontSize: '1.5rem', fontWeight: 700, color: 'var(--text-main)' }}>
+                {editingPurchaseId ? ` Редактирование закупки #${invoiceNumber || 'б/н'}` : 'Оприходование новой закупки'}
+             </h2>
+             <button onClick={() => { setIsModalOpen(false); setEditingPurchaseId(null); }} style={{ background: 'transparent', border: 'none', fontSize: '1.5rem', cursor: 'pointer', color: '#6b7280' }}>&times;</button>
+           </div>
 
-            <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', maxHeight: '70vh', overflowY: 'auto', paddingRight: '0.5rem' }}>
+           <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', maxHeight: '70vh', overflowY: 'auto', paddingRight: '0.5rem' }}>
               {/* Supplier & Invoice metadata */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem' }}>
-                <div style={{ display: 'flex', flexDirection: 'column' }}>
-                  <label style={{ fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', color: '#4b5563', marginBottom: '0.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span>Поставщик <span style={{ color: 'red' }}>*</span></span>
-                    <button 
+             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem' }}>
+               <div style={{ display: 'flex', flexDirection: 'column' }}>
+                 <label style={{ fontSize: '0.75rem', fontWeight: 700, color: '#4b5563', marginBottom: '0.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                   <span>{tr('Поставщик', 'Supplier')} <span style={{ color: 'red' }}>*</span></span>
+                   <button 
                       type="button" 
                       onClick={() => setIsSupplierModalOpen(true)}
                       style={{ background: 'none', border: 'none', color: 'var(--primary)', cursor: 'pointer', fontSize: '0.75rem', textTransform: 'none', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.15rem', padding: 0 }}
                     >
-                      ➕ Новый поставщик
-                    </button>
-                  </label>
-                  <select 
+                       {tr('Новый поставщик', 'New supplier')}
+                   </button>
+                 </label>
+                 <select 
                     value={supplierName}
                     onChange={(e) => setSupplierName(e.target.value)}
                     className="modal-input"
                     required
                   >
-                    <option value="">-- Выберите поставщика --</option>
+                   <option value="">{tr('-- Выберите поставщика --', '-- Select supplier --')}</option>
                     {suppliers.map(sup => (
-                      <option key={sup.id} value={sup.name}>{sup.name}</option>
+                     <option key={sup.id} value={sup.name}>{sup.name}</option>
                     ))}
-                  </select>
+                 </select>
 
                   {/* Selected Supplier Profile Details Card */}
                   {selectedSupplierProfile && (
-                    <div style={{ 
+                   <div style={{ 
                       marginTop: '0.5rem', 
                       padding: '0.6rem 0.8rem', 
                       background: '#f3f4f6', 
@@ -1087,61 +1088,61 @@ export default function PurchasesPage() {
                       flexDirection: 'column',
                       gap: '0.25rem'
                     }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 600 }}>
-                        <span>🌍 Страна: {selectedSupplierProfile.country}</span>
-                        <span>📄 Код: {selectedSupplierProfile.taxId}</span>
-                      </div>
-                      <div><strong>Юр. Адрес:</strong> {selectedSupplierProfile.legalAddress}</div>
+                     <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 600 }}>
+                       <span> Страна: {selectedSupplierProfile.country}</span>
+                       <span> Код: {selectedSupplierProfile.taxId}</span>
+                     </div>
+                     <div><strong>{tr('Юр. Адрес:', 'Legal address:')}</strong> {selectedSupplierProfile.legalAddress}</div>
                       {(selectedSupplierProfile.phone || selectedSupplierProfile.email) && (
-                        <div><strong>Контакты:</strong> {selectedSupplierProfile.phone} {selectedSupplierProfile.email ? `(${selectedSupplierProfile.email})` : ''}</div>
+                       <div><strong>{tr('Контакты:', 'Contacts:')}</strong> {selectedSupplierProfile.phone} {selectedSupplierProfile.email ? `(${selectedSupplierProfile.email})` : ''}</div>
                       )}
                       {selectedSupplierProfile.notes && (
-                        <div style={{ fontStyle: 'italic', borderTop: '1px dashed #d1d5db', paddingTop: '0.25rem', marginTop: '0.25rem', fontSize: '0.7rem' }}>
-                          <strong>Заметка:</strong> {selectedSupplierProfile.notes}
-                        </div>
+                       <div style={{ fontStyle: 'italic', borderTop: '1px solid #d1d5db', paddingTop: '0.25rem', marginTop: '0.25rem', fontSize: '0.7rem' }}>
+                         <strong>{tr('Заметка:', 'Note:')}</strong> {selectedSupplierProfile.notes}
+                       </div>
                       )}
-                    </div>
+                   </div>
                   )}
-                </div>
+               </div>
                 
-                <div style={{ display: 'flex', flexDirection: 'column' }}>
-                  <label style={{ fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', color: '#4b5563', marginBottom: '0.25rem' }}>Номер накладной</label>
-                  <input 
+               <div style={{ display: 'flex', flexDirection: 'column' }}>
+                 <label style={{ fontSize: '0.75rem', fontWeight: 700, color: '#4b5563', marginBottom: '0.25rem' }}>{tr('Номер накладной', 'Invoice number')}</label>
+                 <input 
                     type="text" 
                     placeholder="Например: INV-98745 (необязательно)"
                     value={invoiceNumber}
                     onChange={(e) => setInvoiceNumber(e.target.value)}
                     className="modal-input"
                   />
-                </div>
+               </div>
 
-                <div style={{ display: 'flex', flexDirection: 'column' }}>
-                  <label style={{ fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', color: '#4b5563', marginBottom: '0.25rem' }}>
-                    Статус поставки <span style={{ color: 'red' }}>*</span>
-                  </label>
-                  <select
+               <div style={{ display: 'flex', flexDirection: 'column' }}>
+                 <label style={{ fontSize: '0.75rem', fontWeight: 700, color: '#4b5563', marginBottom: '0.25rem' }}>
+                    {tr('Статус поставки', 'Delivery status')} <span style={{ color: 'red' }}>*</span>
+                 </label>
+                 <select
                     value={purchaseStatus}
                     onChange={(e) => setPurchaseStatus(e.target.value as any)}
                     className="modal-input"
                     style={{ background: purchaseStatus === 'IN_TRANSIT' ? 'hsl(40, 100%, 97%)' : 'hsl(140, 100%, 97%)', fontWeight: 600, color: purchaseStatus === 'IN_TRANSIT' ? 'hsl(40, 90%, 40%)' : 'var(--success)' }}
                     disabled={!!editingPurchaseId} // Status change is done separately
                   >
-                    <option value="DELIVERED">📦 Доставлена (Добавить на склад)</option>
-                    <option value="IN_TRANSIT">🚚 В дороге (Не добавлять на склад)</option>
-                  </select>
-                </div>
-              </div>
+                   <option value="DELIVERED"> {tr('Доставлена (Добавить на склад)', 'Delivered (add to stock)')}</option>
+                   <option value="IN_TRANSIT"> {tr('В дороге (Не добавлять на склад)', 'In transit (do not add to stock)')}</option>
+                 </select>
+               </div>
+             </div>
 
               {/* Barcode scanner box for quick adding */}
-              <div style={{ background: 'hsl(330, 70%, 97%)', border: '1px dashed hsl(330, 70%, 80%)', padding: '1rem', borderRadius: 'var(--radius-lg)', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                <label style={{ fontSize: '0.8rem', fontWeight: 700, color: 'hsl(330, 70%, 45%)', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-                  📟 Быстрое сканирование штрих-кода
-                </label>
-                <p style={{ margin: 0, fontSize: '0.75rem', color: '#6b7280' }}>
+             <div style={{ background: 'var(--surface-raised)', border: '1px solid hsl(330, 70%, 80%)', padding: '1rem', borderRadius: 'var(--radius-lg)', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+               <label style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+                   {tr('Быстрое сканирование штрих-кода', 'Quick barcode scan')}
+               </label>
+               <p style={{ margin: 0, fontSize: '0.75rem', color: '#6b7280' }}>
                   Отсканируйте штрих-код товара. Если он есть на складе, данные заполнятся автоматически. Если штрих-кода нет, создастся новая строка, и вы сможете ввести название для автоматического добавления на склад!
-                </p>
-                <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.5rem' }}>
-                  <input 
+               </p>
+               <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.5rem' }}>
+                 <input 
                     ref={scannerInputRef}
                     type="text"
                     placeholder="Отсканируйте штрих-код и нажмите Enter..."
@@ -1151,46 +1152,46 @@ export default function PurchasesPage() {
                     className="modal-input"
                     style={{ border: '1px solid hsl(330, 70%, 75%)', flex: 1 }}
                   />
-                </div>
-              </div>
+               </div>
+             </div>
 
               {/* Items checklist table */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-main)' }}>📦 Содержимое поставки</h3>
-                  <button className="btn btn-secondary" onClick={addEmptyItemRow} style={{ padding: '0.35rem 0.75rem', fontSize: '0.8rem', border: '1px solid #d1d5db', color: '#374151' }}>
-                    ➕ Добавить вручную
-                  </button>
-                </div>
+             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                 <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-main)' }}> {tr('Содержимое поставки', 'Shipment contents')}</h3>
+                 <button className="btn btn-secondary" onClick={addEmptyItemRow} style={{ padding: '0.35rem 0.75rem', fontSize: '0.8rem', border: '1px solid #d1d5db', color: '#374151' }}>
+                     {tr('Добавить вручную', 'Add manually')}
+                 </button>
+               </div>
 
                 {purchaseItems.length === 0 ? (
-                  <div style={{ padding: '2rem', textAlign: 'center', background: '#f9fafb', border: '1px dashed #d1d5db', borderRadius: 'var(--radius-lg)', color: '#6b7280', fontSize: '0.9rem' }}>
+                 <div style={{ padding: '2rem', textAlign: 'center', background: '#f9fafb', border: '1px solid #d1d5db', borderRadius: 'var(--radius-lg)', color: '#6b7280', fontSize: '0.9rem' }}>
                     Товары в накладную не добавлены. Отсканируйте штрих-код или нажмите «Добавить вручную».
-                  </div>
+                 </div>
                 ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                     {purchaseItems.map((item, idx) => (
-                      <div key={idx} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr)) 40px', gap: '0.5rem', alignItems: 'end', padding: '0.75rem', background: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: 'var(--radius-md)' }}>
+                     <div key={idx} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr)) 40px', gap: '0.5rem', alignItems: 'end', padding: '0.75rem', background: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: 'var(--radius-md)' }}>
                         
                         {/* Product type selector: existing or new */}
-                        <div style={{ display: 'flex', flexDirection: 'column' }}>
-                          <label className="item-label">Тип товара</label>
-                          <select 
+                       <div style={{ display: 'flex', flexDirection: 'column' }}>
+                         <label className="item-label">{tr('Тип товара', 'Product type')}</label>
+                         <select 
                             value={item.productId || ''} 
                             onChange={(e) => updatePurchaseItemField(idx, 'productId', e.target.value)}
                             className="modal-select"
                           >
-                            <option value="">-- Новый товар --</option>
+                           <option value="">{tr('-- Новый товар --', '-- New product --')}</option>
                             {products.map(p => (
-                              <option key={p.id} value={p.id}>{p.name} ({p.sku})</option>
+                             <option key={p.id} value={p.id}>{p.name} ({p.sku})</option>
                             ))}
-                          </select>
-                        </div>
+                         </select>
+                       </div>
 
                         {/* Name */}
-                        <div style={{ display: 'flex', flexDirection: 'column' }}>
-                          <label className="item-label">Название товара <span style={{ color: 'red' }}>*</span></label>
-                          <input 
+                       <div style={{ display: 'flex', flexDirection: 'column' }}>
+                         <label className="item-label">{tr('Название товара', 'Product name')} <span style={{ color: 'red' }}>*</span></label>
+                         <input 
                             type="text" 
                             placeholder="Гортензия, Игрушка..."
                             value={item.name}
@@ -1199,12 +1200,12 @@ export default function PurchasesPage() {
                             disabled={!!item.productId}
                             required
                           />
-                        </div>
+                       </div>
 
                         {/* SKU */}
-                        <div style={{ display: 'flex', flexDirection: 'column' }}>
-                          <label className="item-label">Артикул (SKU) <span style={{ color: 'red' }}>*</span></label>
-                          <input 
+                       <div style={{ display: 'flex', flexDirection: 'column' }}>
+                         <label className="item-label">{tr('Артикул (SKU)', 'SKU')} <span style={{ color: 'red' }}>*</span></label>
+                         <input 
                             type="text" 
                             placeholder="SKU-123"
                             value={item.sku}
@@ -1213,41 +1214,41 @@ export default function PurchasesPage() {
                             disabled={!!item.productId}
                             required
                           />
-                        </div>
+                       </div>
 
                         {/* Barcode */}
-                        <div style={{ display: 'flex', flexDirection: 'column' }}>
-                          <label className="item-label">Штрих-код</label>
-                          <input 
+                       <div style={{ display: 'flex', flexDirection: 'column' }}>
+                         <label className="item-label">{tr('Штрих-код', 'Barcode')}</label>
+                         <input 
                             type="text" 
-                            placeholder="Штрих-код"
+                            placeholder={tr('Штрих-код', 'Barcode')}
                             value={item.barcode}
                             onChange={(e) => updatePurchaseItemField(idx, 'barcode', e.target.value)}
                             className="modal-input-sm"
                             disabled={!!item.productId}
                           />
-                        </div>
+                       </div>
 
                         {/* Category */}
-                        <div style={{ display: 'flex', flexDirection: 'column' }}>
-                          <label className="item-label">Категория</label>
-                          <select
+                       <div style={{ display: 'flex', flexDirection: 'column' }}>
+                         <label className="item-label">{tr('Категория', 'Category')}</label>
+                         <select
                             value={item.category}
                             onChange={(e) => updatePurchaseItemField(idx, 'category', e.target.value)}
                             className="modal-select"
                             disabled={!!item.productId}
                           >
-                            <option value="FLOWER">Цветы</option>
-                            <option value="PACKAGING">Упаковка</option>
-                            <option value="MATERIAL">Материал</option>
-                            <option value="GIFT">Подарки</option>
-                          </select>
-                        </div>
+                           <option value="FLOWER">{tr('Цветы', 'Flowers')}</option>
+                           <option value="PACKAGING">{tr('Упаковка', 'Packaging')}</option>
+                           <option value="MATERIAL">{tr('Материал', 'Material')}</option>
+                           <option value="GIFT">{tr('Подарки', 'Gifts')}</option>
+                         </select>
+                       </div>
 
                         {/* Unit */}
-                        <div style={{ display: 'flex', flexDirection: 'column' }}>
-                          <label className="item-label">Ед. изм.</label>
-                          <input 
+                       <div style={{ display: 'flex', flexDirection: 'column' }}>
+                         <label className="item-label">{tr('Ед. изм.', 'Unit')}</label>
+                         <input 
                             type="text" 
                             placeholder="шт, м..."
                             value={item.unit}
@@ -1255,12 +1256,12 @@ export default function PurchasesPage() {
                             className="modal-input-sm"
                             disabled={!!item.productId}
                           />
-                        </div>
+                       </div>
 
                         {/* Quantity */}
-                        <div style={{ display: 'flex', flexDirection: 'column' }}>
-                          <label className="item-label" style={{ fontWeight: 700, color: 'var(--primary)' }}>Кол-во <span style={{ color: 'red' }}>*</span></label>
-                          <input 
+                       <div style={{ display: 'flex', flexDirection: 'column' }}>
+                         <label className="item-label" style={{ fontWeight: 700, color: 'var(--primary)' }}>{tr('Кол-во', 'Qty')} <span style={{ color: 'red' }}>*</span></label>
+                         <input 
                             type="number" 
                             min="1"
                             step="any"
@@ -1270,12 +1271,12 @@ export default function PurchasesPage() {
                             style={{ fontWeight: 700, border: '1px solid #9ca3af' }}
                             required
                           />
-                        </div>
+                       </div>
 
                         {/* Cost Price */}
-                        <div style={{ display: 'flex', flexDirection: 'column' }}>
-                          <label className="item-label">Закупка ($) <span style={{ color: 'red' }}>*</span></label>
-                          <input 
+                       <div style={{ display: 'flex', flexDirection: 'column' }}>
+                         <label className="item-label">{tr('Закупка ($)', 'Cost ($)')} <span style={{ color: 'red' }}>*</span></label>
+                         <input 
                             type="number" 
                             min="0"
                             step="0.01"
@@ -1284,12 +1285,12 @@ export default function PurchasesPage() {
                             className="modal-input-sm"
                             required
                           />
-                        </div>
+                       </div>
 
                         {/* Retail Price */}
-                        <div style={{ display: 'flex', flexDirection: 'column' }}>
-                          <label className="item-label">Розница ($) <span style={{ color: 'red' }}>*</span></label>
-                          <input 
+                       <div style={{ display: 'flex', flexDirection: 'column' }}>
+                         <label className="item-label">{tr('Розница ($)', 'Retail ($)')} <span style={{ color: 'red' }}>*</span></label>
+                         <input 
                             type="number" 
                             min="0"
                             step="0.01"
@@ -1298,10 +1299,10 @@ export default function PurchasesPage() {
                             className="modal-input-sm"
                             required
                           />
-                        </div>
+                       </div>
 
                         {/* Delete row */}
-                        <button 
+                       <button 
                           onClick={() => removePurchaseItem(idx)}
                           style={{
                             background: 'transparent',
@@ -1314,78 +1315,78 @@ export default function PurchasesPage() {
                             alignItems: 'center',
                             justifyContent: 'center'
                           }}
-                          title="Удалить строку"
+                          title={tr('Удалить строку', 'Remove row')}
                         >
-                          🗑️
-                        </button>
+                          
+                       </button>
 
-                      </div>
+                     </div>
                     ))}
 
                     {/* Total invoice preview */}
-                    <div style={{ display: 'flex', justifyContent: 'flex-end', borderTop: '1px solid #e5e7eb', paddingTop: '1rem', marginTop: '0.5rem' }}>
-                      <span style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--text-main)' }}>
-                        Итоговая сумма накладной: <span style={{ color: 'var(--success)' }}>
-                          ${purchaseItems.reduce((sum, item) => sum + (item.quantity * item.costPrice), 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                        </span>
-                      </span>
-                    </div>
-                  </div>
+                   <div style={{ display: 'flex', justifyContent: 'flex-end', borderTop: '1px solid #e5e7eb', paddingTop: '1rem', marginTop: '0.5rem' }}>
+                     <span style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--text-main)' }}>
+                        {tr('Итоговая сумма накладной:', 'Invoice total:')} <span style={{ color: 'var(--success)' }}>
+                          {fmtMoney(purchaseItems.reduce((sum, item) => sum + (item.quantity * item.costPrice), 0))}
+                       </span>
+                     </span>
+                   </div>
+                 </div>
                 )}
-              </div>
-            </div>
+             </div>
+           </div>
 
-            <div className="modal-footer" style={{ borderTop: '1px solid #e5e7eb', paddingTop: '1rem', marginTop: '1.5rem', display: 'flex', gap: '0.75rem', justifyContent: 'flex-end' }}>
-              <button 
+           <div className="modal-footer" style={{ borderTop: '1px solid #e5e7eb', paddingTop: '1rem', marginTop: '1.5rem', display: 'flex', gap: '0.75rem', justifyContent: 'flex-end' }}>
+             <button 
                 className="btn btn-secondary" 
                 onClick={() => { setIsModalOpen(false); setEditingPurchaseId(null); }}
                 style={{ padding: '0.5rem 1rem', fontSize: '0.9rem', border: '1px solid #d1d5db', color: '#374151' }}
               >
-                Отмена
-              </button>
-              <button 
+                {tr('Отмена', 'Cancel')}
+             </button>
+             <button 
                 className="btn btn-primary" 
                 onClick={handleRegisterPurchase}
                 disabled={submitting}
                 style={{ padding: '0.5rem 1.25rem', fontSize: '0.9rem', fontWeight: 600 }}
               >
-                {submitting ? 'Сохранение...' : (editingPurchaseId ? '💾 Сохранить изменения' : '✅ Провести на склад')}
-              </button>
-            </div>
+                {submitting ? 'Сохранение...' : (editingPurchaseId ? 'Сохранить изменения' : 'Провести на склад')}
+             </button>
+           </div>
 
-          </div>
-        </div>,
+         </div>
+       </div>,
         document.body
       )}
 
       {/* Add / Manage Supplier Modal */}
       {isSupplierModalOpen && mounted && createPortal(
-        <div className="modal-backdrop">
-          <div className="modal-content" style={{ maxWidth: '900px', width: '95vw', background: '#ffffff', color: 'var(--text-main)' }}>
-            <div className="modal-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #e5e7eb', paddingBottom: '1rem', marginBottom: '1.5rem' }}>
-              <h2 style={{ margin: 0, fontSize: '1.35rem', fontWeight: 700, color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <span>👥 Управление поставщиками</span>
-              </h2>
-              <button onClick={() => { setIsSupplierModalOpen(false); handleCancelSupplierEdit(); }} style={{ background: 'transparent', border: 'none', fontSize: '1.5rem', cursor: 'pointer', color: '#6b7280' }}>&times;</button>
-            </div>
+       <div className="modal-backdrop">
+         <div className="modal-content" style={{ maxWidth: '900px', width: '95vw', background: '#ffffff', color: 'var(--text-main)' }}>
+           <div className="modal-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--surface-border)', paddingBottom: '1rem', marginBottom: '1.5rem' }}>
+             <h2 style={{ margin: 0, fontSize: '1.35rem', fontWeight: 700, color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+               <span> {tr('Управление поставщиками', 'Manage suppliers')}</span>
+             </h2>
+             <button onClick={() => { setIsSupplierModalOpen(false); handleCancelSupplierEdit(); }} style={{ background: 'transparent', border: 'none', fontSize: '1.5rem', cursor: 'pointer', color: '#6b7280' }}>&times;</button>
+           </div>
             
-            <div className="supplier-modal-body" style={{ display: 'flex', gap: '1.5rem', overflow: 'hidden', flex: 1, minHeight: '350px' }}>
+           <div className="supplier-modal-body" style={{ display: 'flex', gap: '1.5rem', overflow: 'hidden', flex: 1, minHeight: '350px' }}>
               
               {/* LEFT PANEL: Registered Suppliers List */}
-              <div style={{ flex: '1 1 40%', display: 'flex', flexDirection: 'column', borderRight: '1px solid #e5e7eb', paddingRight: '1.5rem', overflowY: 'auto' }}>
-                <div style={{ marginBottom: '1rem' }}>
-                  <label style={{ fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', color: '#4b5563', marginBottom: '0.35rem', display: 'block' }}>🔍 Поиск по базе</label>
-                  <input 
+             <div style={{ flex: '1 1 40%', display: 'flex', flexDirection: 'column', borderRight: '1px solid #e5e7eb', paddingRight: '1.5rem', overflowY: 'auto' }}>
+               <div style={{ marginBottom: '1rem' }}>
+                 <label style={{ fontSize: '0.75rem', fontWeight: 700, color: '#4b5563', marginBottom: '0.35rem', display: 'block' }}> {tr('Поиск по базе', 'Search directory')}</label>
+                 <input 
                     type="text" 
-                    placeholder="Поиск поставщика..."
+                    placeholder={tr('Поиск поставщика...', 'Search suppliers…')}
                     value={supplierSearchQuery}
                     onChange={(e) => setSupplierSearchQuery(e.target.value)}
                     className="modal-input"
                     style={{ padding: '0.45rem 0.6rem', fontSize: '0.85rem' }}
                   />
-                </div>
+               </div>
                 
-                <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '0.5rem', paddingRight: '0.25rem' }}>
+               <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '0.5rem', paddingRight: '0.25rem' }}>
                   {(() => {
                     const filtered = suppliers.filter(s => {
                       const query = supplierSearchQuery.toLowerCase();
@@ -1397,79 +1398,79 @@ export default function PurchasesPage() {
                     
                     if (filtered.length === 0) {
                       return (
-                        <div style={{ textAlign: 'center', color: '#9ca3af', fontSize: '0.85rem', padding: '2rem 0' }}>
-                          Поставщики не найдены
-                        </div>
+                       <div style={{ textAlign: 'center', color: '#9ca3af', fontSize: '0.85rem', padding: '2rem 0' }}>
+                          {tr('Поставщики не найдены', 'No suppliers found')}
+                       </div>
                       );
                     }
                     
                     return filtered.map(sup => {
                       const isEditingThis = editingSupplierId === sup.id;
                       return (
-                        <div 
+                       <div 
                           key={sup.id} 
                           style={{ 
                             padding: '0.75rem', 
                             borderRadius: 'var(--radius-md)', 
                             border: isEditingThis ? '2px solid var(--primary)' : '1px solid #e5e7eb', 
-                            background: isEditingThis ? 'hsl(330, 70%, 97%)' : '#f9fafb',
+                            background: isEditingThis ? 'var(--primary-soft)' : '#f9fafb',
                             display: 'flex',
                             justifyContent: 'space-between',
                             alignItems: 'center',
                             gap: '0.5rem',
-                            transition: 'all 0.2s ease'
+                            transition: 'var(--transition)'
                           }}
                         >
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem', overflow: 'hidden' }}>
-                            <div style={{ fontWeight: 700, fontSize: '0.85rem', color: 'var(--text-main)', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }} title={sup.name}>
+                         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem', overflow: 'hidden' }}>
+                           <div style={{ fontWeight: 700, fontSize: '0.85rem', color: 'var(--text-main)', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }} title={sup.name}>
                               {sup.name}
-                            </div>
-                            <div style={{ fontSize: '0.75rem', color: '#6b7280', display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                              <span style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}><Globe size={12} /> {sup.country}</span>
-                              <span style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}><FileText size={12} /> Код: {sup.taxId}</span>
-                            </div>
+                           </div>
+                           <div style={{ fontSize: '0.75rem', color: '#6b7280', display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                             <span style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}><Globe size={12} /> {sup.country}</span>
+                             <span style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}><FileText size={12} /> Код: {sup.taxId}</span>
+                           </div>
                             {sup.phone && (
-                              <div style={{ fontSize: '0.7rem', color: '#6b7280' }}>
-                                <span style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}><Phone size={12} /> {sup.phone}</span>
-                              </div>
+                             <div style={{ fontSize: '0.7rem', color: '#6b7280' }}>
+                               <span style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}><Phone size={12} /> {sup.phone}</span>
+                             </div>
                             )}
-                          </div>
+                         </div>
                           
-                          <div style={{ display: 'flex', gap: '0.25rem', flexShrink: 0 }}>
-                            <button 
+                         <div style={{ display: 'flex', gap: '0.25rem', flexShrink: 0 }}>
+                           <button 
                               onClick={() => handleStartEditSupplier(sup)}
                              
                               style={{ background: 'transparent', border: 'none', cursor: 'pointer', fontSize: '1rem', padding: '0.25rem', opacity: 0.85 }}
-                              title="Редактировать поставщика"
+                              title={tr('Редактировать поставщика', 'Edit supplier')}
                             >
-                              <Edit size={16} />
-                            </button>
-                            <button 
+                             <Edit size={16} />
+                           </button>
+                           <button 
                               onClick={() => handleDeleteSupplier(sup.id, sup.name)}
                              
                               style={{ background: 'transparent', border: 'none', cursor: 'pointer', fontSize: '1rem', padding: '0.25rem', opacity: 0.85 }}
-                              title="Удалить поставщика"
+                              title={tr('Удалить поставщика', 'Delete supplier')}
                             >
-                              <Trash2 size={16} />
-                            </button>
-                          </div>
-                        </div>
+                             <Trash2 size={16} />
+                           </button>
+                         </div>
+                       </div>
                       );
                     });
                   })()}
-                </div>
-              </div>
+               </div>
+             </div>
               
               {/* RIGHT PANEL: Add or Edit Form */}
-              <div style={{ flex: '1 1 60%', display: 'flex', flexDirection: 'column', overflowY: 'auto' }}>
-                <h3 style={{ margin: '0 0 1rem 0', fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-main)', borderBottom: '1px dashed #e5e7eb', paddingBottom: '0.5rem' }}>
-                  {editingSupplierId ? `✏️ Редактирование поставщика: ${newSupplierName}` : '➕ Регистрация нового поставщика'}
-                </h3>
+             <div style={{ flex: '1 1 60%', display: 'flex', flexDirection: 'column', overflowY: 'auto' }}>
+               <h3 style={{ margin: '0 0 1rem 0', fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-main)', borderBottom: '1px solid var(--surface-border)', paddingBottom: '0.5rem' }}>
+                  {editingSupplierId ? ` Редактирование поставщика: ${newSupplierName}` : 'Регистрация нового поставщика'}
+               </h3>
                 
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem', paddingBottom: '1.5rem' }}>
-                  <div style={{ display: 'flex', flexDirection: 'column' }}>
-                    <label style={{ fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', color: '#4b5563', marginBottom: '0.25rem' }}>Имя поставщика <span style={{ color: 'red' }}>*</span></label>
-                    <input 
+               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem', paddingBottom: '1.5rem' }}>
+                 <div style={{ display: 'flex', flexDirection: 'column' }}>
+                   <label style={{ fontSize: '0.75rem', fontWeight: 700, color: '#4b5563', marginBottom: '0.25rem' }}>{tr('Имя поставщика', 'Supplier name')} <span style={{ color: 'red' }}>*</span></label>
+                   <input 
                       type="text" 
                       placeholder="Например: Florist Hub LLC, ТОВ Квіти України"
                       value={newSupplierName}
@@ -1477,75 +1478,75 @@ export default function PurchasesPage() {
                       className="modal-input"
                       required
                     />
-                  </div>
+                 </div>
 
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-                    <div style={{ display: 'flex', flexDirection: 'column' }}>
-                      <label style={{ fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', color: '#4b5563', marginBottom: '0.25rem' }}>Страна</label>
-                      <select 
+                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                   <div style={{ display: 'flex', flexDirection: 'column' }}>
+                     <label style={{ fontSize: '0.75rem', fontWeight: 700, color: '#4b5563', marginBottom: '0.25rem' }}>{tr('Страна', 'Country')}</label>
+                     <select 
                         value={newSupplierCountry}
                         onChange={(e) => setNewSupplierCountry(e.target.value)}
                         className="modal-select"
                         style={{ padding: '0.5rem', height: '38px', fontSize: '0.85rem' }}
                       >
-                        <option value="США">США (USA)</option>
-                        <option value="Украина">Украина (Ukraine)</option>
-                        <option value="Эквадор">Эквадор (Ecuador)</option>
-                        <option value="Нидерланды">Нидерланды (Netherlands)</option>
-                        <option value="Колумбия">Колумбия (Colombia)</option>
-                        <option value="Кения">Кения (Kenya)</option>
-                        <option value="Другая">Другая страна</option>
-                      </select>
-                    </div>
-                    <div style={{ display: 'flex', flexDirection: 'column' }}>
-                      <label style={{ fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', color: '#4b5563', marginBottom: '0.25rem' }}>Код фирмы (EIN/ЕГРПОУ)</label>
-                      <input 
+                       <option value="США">США (USA)</option>
+                       <option value="Украина">Украина (Ukraine)</option>
+                       <option value="Эквадор">Эквадор (Ecuador)</option>
+                       <option value="Нидерланды">Нидерланды (Netherlands)</option>
+                       <option value="Колумбия">Колумбия (Colombia)</option>
+                       <option value="Кения">Кения (Kenya)</option>
+                       <option value="Другая">{tr('Другая страна', 'Other country')}</option>
+                     </select>
+                   </div>
+                   <div style={{ display: 'flex', flexDirection: 'column' }}>
+                     <label style={{ fontSize: '0.75rem', fontWeight: 700, color: '#4b5563', marginBottom: '0.25rem' }}>{tr('Код фирмы (EIN/ЕГРПОУ)', 'Company ID (EIN)')}</label>
+                     <input 
                         type="text" 
                         placeholder="Например: EIN-123456789 или 38472910"
                         value={newSupplierTaxId}
                         onChange={(e) => setNewSupplierTaxId(e.target.value)}
                         className="modal-input"
                       />
-                    </div>
-                  </div>
+                   </div>
+                 </div>
 
-                  <div style={{ display: 'flex', flexDirection: 'column' }}>
-                    <label style={{ fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', color: '#4b5563', marginBottom: '0.25rem' }}>Юридический адрес</label>
-                    <input 
+                 <div style={{ display: 'flex', flexDirection: 'column' }}>
+                   <label style={{ fontSize: '0.75rem', fontWeight: 700, color: '#4b5563', marginBottom: '0.25rem' }}>{tr('Юридический адрес', 'Legal address')}</label>
+                   <input 
                       type="text" 
-                      placeholder="Полный юр. адрес для накладных"
+                      placeholder={tr('Полный юр. адрес для накладных', 'Full legal address for invoices')}
                       value={newSupplierAddress}
                       onChange={(e) => setNewSupplierAddress(e.target.value)}
                       className="modal-input"
                     />
-                  </div>
+                 </div>
 
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-                    <div style={{ display: 'flex', flexDirection: 'column' }}>
-                      <label style={{ fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', color: '#4b5563', marginBottom: '0.25rem' }}>Телефон</label>
-                      <input 
+                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                   <div style={{ display: 'flex', flexDirection: 'column' }}>
+                     <label style={{ fontSize: '0.75rem', fontWeight: 700, color: '#4b5563', marginBottom: '0.25rem' }}>{tr('Телефон', 'Phone')}</label>
+                     <input 
                         type="text" 
                         placeholder="+380... / +1..."
                         value={newSupplierPhone}
                         onChange={(e) => setNewSupplierPhone(e.target.value)}
                         className="modal-input"
                       />
-                    </div>
-                    <div style={{ display: 'flex', flexDirection: 'column' }}>
-                      <label style={{ fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', color: '#4b5563', marginBottom: '0.25rem' }}>Email</label>
-                      <input 
+                   </div>
+                   <div style={{ display: 'flex', flexDirection: 'column' }}>
+                     <label style={{ fontSize: '0.75rem', fontWeight: 700, color: '#4b5563', marginBottom: '0.25rem' }}>Email</label>
+                     <input 
                         type="email" 
                         placeholder="orders@supplier.com"
                         value={newSupplierEmail}
                         onChange={(e) => setNewSupplierEmail(e.target.value)}
                         className="modal-input"
                       />
-                    </div>
-                  </div>
+                   </div>
+                 </div>
 
-                  <div style={{ display: 'flex', flexDirection: 'column' }}>
-                    <label style={{ fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', color: '#4b5563', marginBottom: '0.25rem' }}>Заметки / Особенности</label>
-                    <textarea 
+                 <div style={{ display: 'flex', flexDirection: 'column' }}>
+                   <label style={{ fontSize: '0.75rem', fontWeight: 700, color: '#4b5563', marginBottom: '0.25rem' }}>{tr('Заметки / Особенности', 'Notes')}</label>
+                   <textarea 
                       placeholder="Дополнительные условия, контактные лица, особенности логистики..."
                       value={newSupplierNotes}
                       onChange={(e) => setNewSupplierNotes(e.target.value)}
@@ -1553,157 +1554,157 @@ export default function PurchasesPage() {
                       rows={2}
                       style={{ fontFamily: 'inherit', resize: 'vertical' }}
                     />
-                  </div>
+                 </div>
                   
-                  <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end', marginTop: '0.5rem' }}>
+                 <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end', marginTop: '0.5rem' }}>
                     {editingSupplierId && (
-                      <button 
+                     <button 
                         type="button"
                         className="btn btn-secondary"
                         onClick={handleCancelSupplierEdit}
                         style={{ padding: '0.45rem 1rem', fontSize: '0.85rem', border: '1px solid #d1d5db', color: '#374151' }}
                       >
-                        ❌ Сбросить
-                      </button>
+                         {tr('Сбросить', 'Clear')}
+                     </button>
                     )}
-                    <button 
+                   <button 
                       className="btn btn-primary" 
                       onClick={handleSaveSupplier}
                       disabled={savingSupplier}
                       style={{ padding: '0.45rem 1.25rem', fontSize: '0.85rem', fontWeight: 600 }}
                     >
-                      {savingSupplier ? 'Сохранение...' : (editingSupplierId ? '💾 Сохранить изменения' : '➕ Зарегистрировать')}
-                    </button>
-                  </div>
-                </div>
-              </div>
+                      {savingSupplier ? 'Сохранение...' : (editingSupplierId ? 'Сохранить изменения' : 'Зарегистрировать')}
+                   </button>
+                 </div>
+               </div>
+             </div>
               
-            </div>
+           </div>
             
-            <div className="modal-footer" style={{ borderTop: '1px solid #e5e7eb', paddingTop: '1rem', marginTop: '1.5rem', display: 'flex', gap: '0.75rem', justifyContent: 'flex-end' }}>
-              <button 
+           <div className="modal-footer" style={{ borderTop: '1px solid #e5e7eb', paddingTop: '1rem', marginTop: '1.5rem', display: 'flex', gap: '0.75rem', justifyContent: 'flex-end' }}>
+             <button 
                 className="btn btn-secondary" 
                 onClick={() => { setIsSupplierModalOpen(false); handleCancelSupplierEdit(); }}
                 style={{ padding: '0.5rem 1rem', fontSize: '0.9rem', border: '1px solid #d1d5db', color: '#374151' }}
               >
-                Закрыть
-              </button>
-            </div>
-          </div>
-        </div>,
+                {tr('Закрыть', 'Close')}
+             </button>
+           </div>
+         </div>
+       </div>,
         document.body
       )}
 
       {/* Purchase Details Modal */}
       {selectedPurchaseDetails && mounted && createPortal(
-        <div className="modal-backdrop fade-in" style={{ zIndex: 1000, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <div className="modal-content glass-card fade-in-up" style={{ maxWidth: '600px', width: '95vw', background: '#ffffff', maxHeight: '85vh', display: 'flex', flexDirection: 'column' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--surface-border)', paddingBottom: '1rem', marginBottom: '1rem' }}>
-              <h2 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 700 }}>Подробный состав накладной</h2>
-              <button onClick={() => setSelectedPurchaseDetails(null)} style={{ background: 'transparent', border: 'none', fontSize: '1.5rem', cursor: 'pointer', color: '#6b7280' }}>&times;</button>
-            </div>
+       <div className="modal-backdrop fade-in" style={{ zIndex: 1000, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+         <div className="modal-content glass-card fade-in-up" style={{ maxWidth: '600px', width: '95vw', background: '#ffffff', maxHeight: '85vh', display: 'flex', flexDirection: 'column' }}>
+           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--surface-border)', paddingBottom: '1rem', marginBottom: '1rem' }}>
+             <h2 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 700 }}>{tr('Подробный состав накладной', 'Invoice details')}</h2>
+             <button onClick={() => setSelectedPurchaseDetails(null)} style={{ background: 'transparent', border: 'none', fontSize: '1.5rem', cursor: 'pointer', color: '#6b7280' }}>&times;</button>
+           </div>
             
-            <div style={{ paddingBottom: '1rem', borderBottom: '1px dashed var(--surface-border)', marginBottom: '1rem', display: 'flex', justifyContent: 'space-between' }}>
-              <div>
-                <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>Поставщик: <strong style={{ color: 'var(--text-main)' }}>{selectedPurchaseDetails.supplier}</strong></div>
-                <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>Накладная: <strong style={{ color: 'var(--text-main)' }}>{selectedPurchaseDetails.invoiceNumber || 'б/н'}</strong></div>
-              </div>
-              <div style={{ textAlign: 'right' }}>
-                <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>Дата: <strong style={{ color: 'var(--text-main)' }}>{new Date(selectedPurchaseDetails.createdAt).toLocaleString()}</strong></div>
-                <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>Сумма: <strong style={{ color: 'var(--success)', fontSize: '1.1rem' }}>${selectedPurchaseDetails.totalAmount.toFixed(2)}</strong></div>
-              </div>
-            </div>
+           <div style={{ paddingBottom: '1rem', borderBottom: '1px solid var(--surface-border)', marginBottom: '1rem', display: 'flex', justifyContent: 'space-between' }}>
+             <div>
+               <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>{tr('Поставщик:', 'Supplier:')} <strong style={{ color: 'var(--text-main)' }}>{selectedPurchaseDetails.supplier}</strong></div>
+               <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>{tr('Накладная:', 'Invoice:')} <strong style={{ color: 'var(--text-main)' }}>{selectedPurchaseDetails.invoiceNumber || 'б/н'}</strong></div>
+             </div>
+             <div style={{ textAlign: 'right' }}>
+               <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>{tr('Дата:', 'Date:')} <strong style={{ color: 'var(--text-main)' }}>{new Date(selectedPurchaseDetails.createdAt).toLocaleString()}</strong></div>
+               <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>{tr('Сумма:', 'Total:')} <strong style={{ color: 'var(--success)', fontSize: '1.1rem' }}>{fmtMoney(selectedPurchaseDetails.totalAmount)}</strong></div>
+             </div>
+           </div>
 
-            <div style={{ overflowY: 'auto', flex: 1, paddingRight: '0.5rem' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.85rem' }}>
-                <thead style={{ background: 'rgba(0,0,0,0.02)' }}>
-                  <tr>
-                    <th style={{ padding: '0.5rem', borderBottom: '1px solid var(--surface-border)' }}>Товар (Артикул)</th>
-                    <th style={{ padding: '0.5rem', borderBottom: '1px solid var(--surface-border)' }}>Кол-во</th>
-                    <th style={{ padding: '0.5rem', borderBottom: '1px solid var(--surface-border)' }}>Закупка</th>
-                    <th style={{ padding: '0.5rem', borderBottom: '1px solid var(--surface-border)' }}>Розница</th>
-                  </tr>
-                </thead>
-                <tbody>
+           <div style={{ overflowY: 'auto', flex: 1, paddingRight: '0.5rem' }}>
+             <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.85rem' }}>
+               <thead style={{ background: 'rgba(0,0,0,0.02)' }}>
+                 <tr>
+                   <th style={{ padding: '0.5rem', borderBottom: '1px solid var(--surface-border)' }}>{tr('Товар (Артикул)', 'Product (SKU)')}</th>
+                   <th style={{ padding: '0.5rem', borderBottom: '1px solid var(--surface-border)' }}>{tr('Кол-во', 'Qty')}</th>
+                   <th style={{ padding: '0.5rem', borderBottom: '1px solid var(--surface-border)' }}>{tr('Закупка', 'Purchase')}</th>
+                   <th style={{ padding: '0.5rem', borderBottom: '1px solid var(--surface-border)' }}>{tr('Розница', 'Retail')}</th>
+                 </tr>
+               </thead>
+               <tbody>
                   {selectedPurchaseDetails.items.map((item, idx) => (
-                    <tr key={idx} style={{ borderBottom: '1px solid var(--surface-border)' }}>
-                      <td style={{ padding: '0.5rem', fontWeight: 600 }}>{item.name} <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem', fontWeight: 400 }}>({item.sku})</span></td>
-                      <td style={{ padding: '0.5rem' }}>{item.quantity} {item.unit}</td>
-                      <td style={{ padding: '0.5rem', color: 'var(--text-muted)' }}>${item.costPrice.toFixed(2)}</td>
-                      <td style={{ padding: '0.5rem', color: 'var(--text-muted)' }}>${item.retailPrice.toFixed(2)}</td>
-                    </tr>
+                   <tr key={idx} style={{ borderBottom: '1px solid var(--surface-border)' }}>
+                     <td style={{ padding: '0.5rem', fontWeight: 600 }}>{item.name} <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem', fontWeight: 400 }}>({item.sku})</span></td>
+                     <td style={{ padding: '0.5rem' }}>{item.quantity} {item.unit}</td>
+                     <td style={{ padding: '0.5rem', color: 'var(--text-muted)' }}>{fmtMoney(item.costPrice)}</td>
+                     <td style={{ padding: '0.5rem', color: 'var(--text-muted)' }}>{fmtMoney(item.retailPrice)}</td>
+                   </tr>
                   ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>,
+               </tbody>
+             </table>
+           </div>
+         </div>
+       </div>,
         document.body
       )}
 
       {/* Supplier Details & Analytics Modal */}
       {selectedSupplierView && mounted && createPortal(
-        <div className="modal-backdrop" onClick={() => setSelectedSupplierView(null)}>
-          <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: '800px', width: '95vw', background: '#ffffff', color: 'var(--text-main)', padding: '1.5rem', maxHeight: '85vh', display: 'flex', flexDirection: 'column' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #e5e7eb', paddingBottom: '1rem', marginBottom: '1.5rem' }}>
-              <div>
-                <h2 style={{ margin: 0, fontSize: '1.5rem', fontWeight: 800, color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  🏢 Досье поставщика: {selectedSupplierView.profile.name}
-                </h2>
-                <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
-                  🌍 {selectedSupplierView.profile.country} | 📄 ИНН/Код: {selectedSupplierView.profile.taxId}
-                </div>
-              </div>
-              <button onClick={() => setSelectedSupplierView(null)} style={{ background: 'transparent', border: 'none', fontSize: '1.5rem', cursor: 'pointer', color: '#6b7280' }}>&times;</button>
-            </div>
+       <div className="modal-backdrop" onClick={() => setSelectedSupplierView(null)}>
+         <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: '800px', width: '95vw', background: '#ffffff', color: 'var(--text-main)', padding: '1.5rem', maxHeight: '85vh', display: 'flex', flexDirection: 'column' }}>
+           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--surface-border)', paddingBottom: '1rem', marginBottom: '1.5rem' }}>
+             <div>
+               <h2 style={{ margin: 0, fontSize: '1.5rem', fontWeight: 800, color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                   Досье поставщика: {selectedSupplierView.profile.name}
+               </h2>
+               <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
+                   {selectedSupplierView.profile.country} |  ИНН/Код: {selectedSupplierView.profile.taxId}
+               </div>
+             </div>
+             <button onClick={() => setSelectedSupplierView(null)} style={{ background: 'transparent', border: 'none', fontSize: '1.5rem', cursor: 'pointer', color: '#6b7280' }}>&times;</button>
+           </div>
 
-            <div style={{ overflowY: 'auto', flex: 1, paddingRight: '0.5rem' }}>
+           <div style={{ overflowY: 'auto', flex: 1, paddingRight: '0.5rem' }}>
               {/* Supplier Info Block */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1.5rem', background: '#f9fafb', padding: '1rem', borderRadius: 'var(--radius-lg)', border: '1px solid #e5e7eb' }}>
-                <div>
-                  <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Юридический Адрес</div>
-                  <div style={{ fontSize: '0.9rem', fontWeight: 500 }}>{selectedSupplierView.profile.legalAddress || 'Не указан'}</div>
-                </div>
-                <div>
-                  <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Контакты</div>
-                  <div style={{ fontSize: '0.9rem', fontWeight: 500 }}>{selectedSupplierView.profile.phone || 'Нет телефона'}</div>
-                  <div style={{ fontSize: '0.9rem', fontWeight: 500 }}>{selectedSupplierView.profile.email || 'Нет email'}</div>
-                </div>
+             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1.5rem', background: '#f9fafb', padding: '1rem', borderRadius: 'var(--radius-lg)', border: '1px solid #e5e7eb' }}>
+               <div>
+                 <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', }}>{tr('Юридический Адрес', 'Legal address')}</div>
+                 <div style={{ fontSize: '0.9rem', fontWeight: 500 }}>{selectedSupplierView.profile.legalAddress || 'Не указан'}</div>
+               </div>
+               <div>
+                 <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', }}>{tr('Контакты', 'Contacts')}</div>
+                 <div style={{ fontSize: '0.9rem', fontWeight: 500 }}>{selectedSupplierView.profile.phone || 'Нет телефона'}</div>
+                 <div style={{ fontSize: '0.9rem', fontWeight: 500 }}>{selectedSupplierView.profile.email || 'Нет email'}</div>
+               </div>
                 {selectedSupplierView.profile.notes && (
-                  <div style={{ gridColumn: '1 / -1', borderTop: '1px dashed #d1d5db', paddingTop: '0.5rem', marginTop: '0.5rem' }}>
-                    <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Заметки</div>
-                    <div style={{ fontSize: '0.85rem', fontStyle: 'italic' }}>{selectedSupplierView.profile.notes}</div>
-                  </div>
+                 <div style={{ gridColumn: '1 / -1', borderTop: '1px solid #d1d5db', paddingTop: '0.5rem', marginTop: '0.5rem' }}>
+                   <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', }}>{tr('Заметки', 'Notes')}</div>
+                   <div style={{ fontSize: '0.85rem', fontStyle: 'italic' }}>{selectedSupplierView.profile.notes}</div>
+                 </div>
                 )}
-              </div>
+             </div>
 
-              <h3 style={{ fontSize: '1.1rem', marginBottom: '1rem', borderBottom: '1px solid #e5e7eb', paddingBottom: '0.5rem' }}>📦 История накладных</h3>
+             <h3 style={{ fontSize: '1.1rem', marginBottom: '1rem', borderBottom: '1px solid var(--surface-border)', paddingBottom: '0.5rem' }}> {tr('История накладных', 'Invoice history')}</h3>
               
               {selectedSupplierView.purchases.length === 0 ? (
-                <div style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '2rem' }}>
-                  Накладных от этого поставщика пока нет.
-                </div>
+               <div style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '2rem' }}>
+                  {tr('Накладных от этого поставщика пока нет.', 'No invoices from this supplier yet.')}
+               </div>
               ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                   {selectedSupplierView.purchases.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).map(p => (
-                    <div key={p.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1rem', border: '1px solid #e5e7eb', borderRadius: 'var(--radius-md)', backgroundColor: 'var(--surface-base)' }}>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                          <span style={{ fontWeight: 700, fontSize: '0.95rem' }}>{p.invoiceNumber ? `Накладная ${p.invoiceNumber}` : 'б/н'}</span>
+                   <div key={p.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1rem', border: '1px solid #e5e7eb', borderRadius: 'var(--radius-md)', backgroundColor: 'var(--surface-base)' }}>
+                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                         <span style={{ fontWeight: 700, fontSize: '0.95rem' }}>{p.invoiceNumber ? `Накладная ${p.invoiceNumber}` : 'б/н'}</span>
                           {p.status === 'IN_TRANSIT' ? (
-                            <span className="badge" style={{ background: 'hsl(40, 90%, 50%)', color: 'white', fontSize: '0.65rem' }}>🚚 В дороге</span>
+                           <span className="badge" style={{ background: 'hsl(40, 90%, 50%)', color: 'white', fontSize: '0.65rem' }}> {tr('В дороге', 'In transit')}</span>
                           ) : (
-                            <span className="badge" style={{ background: 'var(--success)', color: 'white', fontSize: '0.65rem' }}>📦 Доставлена</span>
+                           <span className="badge" style={{ background: 'var(--success)', color: 'white', fontSize: '0.65rem' }}> {tr('Доставлена', 'Delivered')}</span>
                           )}
-                        </div>
-                        <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{new Date(p.createdAt).toLocaleString()}</span>
-                        <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Позиций: {p.items.length} шт.</span>
-                      </div>
+                       </div>
+                       <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{new Date(p.createdAt).toLocaleString()}</span>
+                       <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Позиций: {p.items.length} шт.</span>
+                     </div>
                       
-                      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '0.5rem' }}>
-                        <span style={{ fontWeight: 800, color: 'var(--success)', fontSize: '1.1rem' }}>${p.totalAmount.toFixed(2)}</span>
+                     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '0.5rem' }}>
+                       <span style={{ fontWeight: 800, color: 'var(--success)', fontSize: '1.1rem' }}>{fmtMoney(p.totalAmount)}</span>
                         {p.status === 'IN_TRANSIT' && (
-                          <button 
+                         <button 
                             className="btn btn-primary btn-sm" 
                             onClick={() => {
                               handleReceivePurchase(p);
@@ -1711,21 +1712,21 @@ export default function PurchasesPage() {
                             }} 
                             style={{ padding: '0.25rem 0.5rem', fontSize: '0.75rem', fontWeight: 600, background: 'var(--success)' }}
                           >
-                            📦 Принять товар
-                          </button>
+                             {tr('Принять товар', 'Receive item')}
+                         </button>
                         )}
-                      </div>
-                    </div>
+                     </div>
+                   </div>
                   ))}
-                </div>
+               </div>
               )}
-            </div>
-          </div>
-        </div>,
+           </div>
+         </div>
+       </div>,
         document.body
       )}
 
-      <style jsx>{`
+     <style jsx>{`
         .purchases-dashboard { display: flex; flex-direction: column; gap: 1.5rem; }
         .page-header { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 1rem; }
         .title-section h1 { font-size: 2rem; margin-bottom: 0.25rem; color: var(--text-main); }
@@ -1735,7 +1736,7 @@ export default function PurchasesPage() {
         .purchases-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.25rem; }
         .stat-card { padding: 1.25rem; display: flex; flex-direction: column; gap: 0.25rem; }
         .stat-card h3 { font-size: 0.95rem; color: var(--text-muted); font-weight: 500; font-family: 'Inter', sans-serif; }
-        .stat-value { font-size: 2rem; font-family: 'Outfit', sans-serif; font-weight: 700; color: var(--text-main); }
+        .stat-value { font-size: 2rem; font-weight: 700; color: var(--text-main); }
         .stat-sub { font-size: 0.8rem; color: var(--text-muted); }
 
         .mt-6 { margin-top: 1rem; }
@@ -1746,7 +1747,7 @@ export default function PurchasesPage() {
         
         .purchases-table { width: 100%; border-collapse: collapse; text-align: left; background: #fff; }
         .purchases-table th, .purchases-table td { padding: 0.75rem 1rem; border-bottom: 1px solid var(--surface-border); }
-        .purchases-table th { font-family: 'Outfit', sans-serif; font-size: 0.8rem; font-weight: 600; text-transform: uppercase; color: var(--text-muted); letter-spacing: 0.05em; background: rgba(0,0,0,0.02); }
+        .purchases-table th { font-size: 0.8rem; font-weight: 600; color: var(--text-muted); background: rgba(0,0,0,0.02); }
         .purchases-table tr { transition: var(--transition); }
         .purchases-table tr:hover { background: rgba(0,0,0,0.01); }
 
@@ -1755,10 +1756,10 @@ export default function PurchasesPage() {
 
         .id-cell { font-family: monospace; font-weight: 600; color: var(--text-muted); font-size: 0.85rem; }
         .date-cell, .supplier-cell { color: var(--text-main); font-size: 0.9rem; }
-        .amount-cell { font-family: 'Outfit', sans-serif; font-weight: 700; color: var(--text-main); }
+        .amount-cell { font-weight: 700; color: var(--text-main); }
 
         .purchase-items-preview { display: flex; flex-direction: column; gap: 0.25rem; max-height: 120px; overflow-y: auto; padding-right: 0.25rem; }
-        .preview-item { font-size: 0.8rem; color: var(--text-muted); border-bottom: 1px dashed rgba(0,0,0,0.04); padding-bottom: 0.2rem; }
+        .preview-item { font-size: 0.8rem; color: var(--text-muted); border-bottom: 1px solid rgba(0,0,0,0.04); padding-bottom: 0.2rem; }
         .preview-item:last-child { border-bottom: none; }
 
         /* Modal Styles */
@@ -1838,8 +1839,7 @@ export default function PurchasesPage() {
           font-weight: 600;
           color: #4b5563;
           margin-bottom: 0.15rem;
-          text-transform: uppercase;
-        }
+          }
 
         .mobile-cards-container { display: none; }
         .desktop-table-container { display: block; }
@@ -1877,6 +1877,6 @@ export default function PurchasesPage() {
           }
         }
       `}</style>
-    </div>
+   </div>
   );
 }

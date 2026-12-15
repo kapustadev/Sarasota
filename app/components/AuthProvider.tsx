@@ -78,9 +78,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   if (!user && pathname !== '/login') return null;
 
   return (
-    <AuthContext.Provider value={{ user, login, logout }}>
+   <AuthContext.Provider value={{ user, login, logout }}>
       {children}
-    </AuthContext.Provider>
+   </AuthContext.Provider>
   );
 };
 

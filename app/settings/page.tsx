@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useLanguage } from '../components/LanguageContext';
 import { useAuth } from '../components/AuthProvider';
-import { Settings, Key, Palette, Sun, Moon, Music, Bell, PartyPopper, AlertTriangle, Flower2, Package, Gift, Hammer, ShoppingCart, Plug, XCircle, Save, CheckCircle2, Upload, Plus, Download, RefreshCw, Trash2, BarChart2 } from 'lucide-react';
+import { Settings, Key, Palette, Music, Bell, PartyPopper, AlertTriangle, Flower2, Package, Gift, Hammer, ShoppingCart, Plug, XCircle, Save, CheckCircle2, Upload, Plus, Download, RefreshCw, Trash2, BarChart2 } from 'lucide-react';
 
 export default function SettingsPage() {
   const { language, setLanguage } = useLanguage();
@@ -30,20 +30,14 @@ export default function SettingsPage() {
   const [credentialSuccess, setCredentialSuccess] = useState('');
   const [isUpdatingCredentials, setIsUpdatingCredentials] = useState(false);
 
-  // Appearance & Theme States
-  const [theme, setTheme] = useState('light');
+  // Appearance states (light theme only)
   const [soundEnabled, setSoundEnabled] = useState(true);
 
   // Default Auto-markup state
   const [defaultMarkup, setDefaultMarkup] = useState('100');
 
   // WooCommerce Credentials States
-  const [wpUrl, setWpUrl] = useState('');
-  const [wpCk, setWpCk] = useState('');
-  const [wpCs, setWpCs] = useState('');
-  const [wpSaveSuccess, setWpSaveSuccess] = useState('');
-  const [wpSaveError, setWpSaveError] = useState('');
-  const [isSavingWp, setIsSavingWp] = useState(false);
+  const [wpConfigured, setWpConfigured] = useState<boolean | null>(null);
   const [isTestingWp, setIsTestingWp] = useState(false);
   const [wpTestStatus, setWpTestStatus] = useState<'idle' | 'success' | 'failed'>('idle');
   const [wpTestMessage, setWpTestMessage] = useState('');
@@ -77,9 +71,9 @@ export default function SettingsPage() {
       setNewUsername(user.username || '');
     }
 
-    // 3. Theme preference
-    const savedTheme = localStorage.getItem('sarasota_theme') || 'light';
-    setTheme(savedTheme);
+    // Light theme only: drop any stored dark preference from older builds.
+    localStorage.removeItem('sarasota_theme');
+    document.documentElement.removeAttribute('data-theme');
 
     // 5. Sound preference
     const savedSound = localStorage.getItem('sarasota_sound_alerts');
@@ -93,32 +87,15 @@ export default function SettingsPage() {
       setDefaultMarkup(savedMarkup);
     }
 
-    // 7. Load WooCommerce configuration from DB
-    const loadWcConfig = async () => {
-      try {
-        const res = await fetch('/api/wp/config');
-        if (res.ok) {
-          const data = await res.json();
-          setWpUrl(data.url || '');
-          setWpCk(data.ck || '');
-          setWpCs(data.cs || '');
-        }
-      } catch (e) {
-        console.error('Error loading WooCommerce configuration:', e);
-      }
-    };
-    loadWcConfig();
+    // 7. WooCommerce status (credentials live in env, never in the UI)
+    fetch('/api/wp/config')
+      .then(r => r.ok ? r.json() : null)
+      .then(d => setWpConfigured(d ? Boolean(d.configured) : false))
+      .catch(() => setWpConfigured(false));
 
     // 8. Load backup list
     loadBackups();
   }, [user]);
-
-  // Handle Theme Switching
-  const handleToggleTheme = (newTheme: 'light' | 'dark') => {
-    setTheme(newTheme);
-    localStorage.setItem('sarasota_theme', newTheme);
-    document.documentElement.setAttribute('data-theme', newTheme);
-  };
 
   // Handle Sound Alerts toggle
   const handleToggleSound = () => {
@@ -236,41 +213,7 @@ export default function SettingsPage() {
     }
   };
 
-  // Handle WooCommerce settings update
-  const handleSaveWpConfig = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (userRole === 'DESIGNER') { alert('Действие недоступно для вашей роли.'); return; }
-    setIsSavingWp(true);
-    setWpSaveSuccess('');
-    setWpSaveError('');
-
-    try {
-      const res = await fetch('/api/wp/config', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          url: wpUrl,
-          ck: wpCk,
-          cs: wpCs
-        })
-      });
-
-      if (res.ok) {
-        setWpSaveSuccess(language === 'RU' ? 'Настройки WooCommerce успешно сохранены!' : 'WooCommerce settings successfully saved!');
-        setWpTestStatus('idle');
-      } else {
-        const data = await res.json();
-        setWpSaveError(data.error || 'Failed to save WooCommerce configuration');
-      }
-    } catch (e) {
-      console.error(e);
-      setWpSaveError(language === 'RU' ? 'Сетевая ошибка' : 'Network error');
-    } finally {
-      setIsSavingWp(false);
-    }
-  };
-
-  // Handle Testing WooCommerce Integration Connectivity
+  // Handle Testing {language === 'RU' ? 'Интеграция WooCommerce' : 'WooCommerce integration'} Connectivity
   const handleTestWpConfig = async () => {
     setIsTestingWp(true);
     setWpTestStatus('idle');
@@ -324,12 +267,12 @@ export default function SettingsPage() {
       const data = await res.json();
       if (res.ok) {
         setBackups(data.backups || []);
-        setBackupMsg('✅ Бэкап успешно создан!');
+        setBackupMsg('Бэкап успешно создан!');
       } else {
-        setBackupMsg('❌ ' + (data.error || 'Ошибка создания бэкапа'));
+        setBackupMsg(' ' + (data.error || 'Ошибка создания бэкапа'));
       }
     } catch (e) {
-      setBackupMsg('❌ Сетевая ошибка');
+      setBackupMsg('Сетевая ошибка');
     } finally {
       setIsCreatingBackup(false);
       setTimeout(() => setBackupMsg(''), 4000);
@@ -486,44 +429,44 @@ export default function SettingsPage() {
   if (!user) return null;
 
   return (
-    <div style={{ maxWidth: '1000px', margin: '0 auto', padding: '1rem 0' }} className="fade-in">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
-        <div>
-          <h1 style={{ fontSize: '2.25rem', fontWeight: 800, margin: 0, display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-            <Settings size={32} /> {language === 'RU' ? 'Настройки системы' : 'System Settings'}
-          </h1>
-          <p style={{ margin: '0.4rem 0 0 0', color: 'var(--text-muted)' }}>
+   <div style={{ maxWidth: '1000px', margin: '0 auto', padding: '1rem 0' }} className="fade-in">
+     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
+       <div>
+         <h1 style={{ fontSize: '2.25rem', fontWeight: 800, margin: 0, display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+           <Settings size={32} /> {language === 'RU' ? 'Настройки системы' : 'System Settings'}
+         </h1>
+         <p style={{ margin: '0.4rem 0 0 0', color: 'var(--text-muted)' }}>
             {language === 'RU' ? 'Персонализация, уведомления, интеграция WooCommerce и управление базой данных' : 'Appearance, alert thresholds, WooCommerce dynamic configurations and storage backups'}
-          </p>
-        </div>
-      </div>
+         </p>
+       </div>
+     </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2rem' }} className="settings-grid">
+     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2rem' }} className="settings-grid">
         
         {/* LEFT COLUMN: Account, Appearance & Notifications */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
+       <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
           
           {/* Card 1: User Account */}
-          <div className="glass-card" style={{ padding: '1.5rem', background: 'var(--surface-base)' }}>
-            <h3 style={{ margin: '0 0 1.25rem 0', fontSize: '1.15rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <Key size={20} /> {language === 'RU' ? 'Учетные данные' : 'User Credentials'}
-            </h3>
+         <div className="glass-card" style={{ padding: '1.5rem', background: 'var(--surface-base)' }}>
+           <h3 style={{ margin: '0 0 1.25rem 0', fontSize: '1.15rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+             <Key size={20} /> {language === 'RU' ? 'Учетные данные' : 'User Credentials'}
+           </h3>
             
-            <form onSubmit={handleUpdateCredentials} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+           <form onSubmit={handleUpdateCredentials} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
               {credentialError && (
-                <div style={{ padding: '0.65rem 0.85rem', borderRadius: 'var(--radius-md)', background: 'rgba(239, 68, 68, 0.08)', border: '1px solid #fee2e2', color: 'var(--error)', fontSize: '0.85rem', fontWeight: 600 }}>
-                  ⚠️ {credentialError}
-                </div>
+               <div style={{ padding: '0.65rem 0.85rem', borderRadius: 'var(--radius-md)', background: 'rgba(239, 68, 68, 0.08)', border: '1px solid #fee2e2', color: 'var(--error)', fontSize: '0.85rem', fontWeight: 600 }}>
+                   {credentialError}
+               </div>
               )}
               {credentialSuccess && (
-                <div style={{ padding: '0.65rem 0.85rem', borderRadius: 'var(--radius-md)', background: 'rgba(16, 185, 129, 0.08)', border: '1px solid #dcfce7', color: 'var(--success)', fontSize: '0.85rem', fontWeight: 600 }}>
-                  🎉 {credentialSuccess}
-                </div>
+               <div style={{ padding: '0.65rem 0.85rem', borderRadius: 'var(--radius-md)', background: 'rgba(16, 185, 129, 0.08)', border: '1px solid #dcfce7', color: 'var(--success)', fontSize: '0.85rem', fontWeight: 600 }}>
+                   {credentialSuccess}
+               </div>
               )}
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-                <label style={{ fontSize: '0.85rem', fontWeight: 600 }}>{language === 'RU' ? 'Логин / Имя пользователя:' : 'Username:'}</label>
-                <input 
+             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+               <label style={{ fontSize: '0.85rem', fontWeight: 600 }}>{language === 'RU' ? 'Логин / Имя пользователя:' : 'Username:'}</label>
+               <input 
                   type="text" 
                   className="input-field" 
                   value={newUsername}
@@ -531,11 +474,11 @@ export default function SettingsPage() {
                   placeholder="Введите логин"
                   style={{ background: 'rgba(128, 128, 128, 0.08)' }}
                 />
-              </div>
+             </div>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-                <label style={{ fontSize: '0.85rem', fontWeight: 600 }}>{language === 'RU' ? 'Новый пароль:' : 'New Password:'}</label>
-                <input 
+             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+               <label style={{ fontSize: '0.85rem', fontWeight: 600 }}>{language === 'RU' ? 'Новый пароль:' : 'New Password:'}</label>
+               <input 
                   type="password" 
                   className="input-field" 
                   value={newPassword}
@@ -543,468 +486,399 @@ export default function SettingsPage() {
                   placeholder={language === 'RU' ? 'Введите новый пароль' : 'Enter new password'}
                   style={{ background: 'rgba(128, 128, 128, 0.08)' }}
                 />
-              </div>
+             </div>
 
-              <button 
+             <button 
                 type="submit" 
                 disabled={isUpdatingCredentials}
                 className="btn btn-primary"
                 style={{ width: '100%', marginTop: '0.5rem', fontWeight: 600 }}
               >
                 {isUpdatingCredentials ? '...' : <><Save size={16} style={{ display: 'inline' }} /> {language === 'RU' ? 'Сохранить учетные данные' : 'Save Credentials'}</>}
-              </button>
-            </form>
-          </div>
+             </button>
+           </form>
+         </div>
 
           {/* Card 2: Appearance, sound and calculators */}
-          <div className="glass-card" style={{ padding: '1.5rem', background: 'var(--surface-base)' }}>
-            <h3 style={{ margin: '0 0 1.25rem 0', fontSize: '1.15rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <Palette size={20} /> {language === 'RU' ? 'Оформление и Персонализация' : 'Appearance & General'}
-            </h3>
+         <div className="glass-card" style={{ padding: '1.5rem', background: 'var(--surface-base)' }}>
+           <h3 style={{ margin: '0 0 1.25rem 0', fontSize: '1.15rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+             <Palette size={20} /> {language === 'RU' ? 'Оформление и Персонализация' : 'Appearance & General'}
+           </h3>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-              {/* Theme selector */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                  {language === 'RU' ? 'Цветовая тема' : 'Interface Theme'}
-                </span>
-                <div style={{ display: 'flex', gap: '0.5rem' }}>
-                  <button 
-                    onClick={() => handleToggleTheme('light')}
-                    className={`btn ${theme === 'light' ? 'btn-primary' : 'btn-secondary'}`}
-                    style={{ flex: 1, fontWeight: 600, display: 'flex', gap: '0.35rem', alignItems: 'center', justifyContent: 'center' }}
-                  >
-                    <Sun size={16} /> {language === 'RU' ? 'Светлая' : 'Light'}
-                  </button>
-                  <button 
-                    onClick={() => handleToggleTheme('dark')}
-                    className={`btn ${theme === 'dark' ? 'btn-primary' : 'btn-secondary'}`}
-                    style={{ flex: 1, fontWeight: 600, display: 'flex', gap: '0.35rem', alignItems: 'center', justifyContent: 'center' }}
-                  >
-                    <Moon size={16} /> {language === 'RU' ? 'Темная' : 'Dark'}
-                  </button>
-                </div>
-              </div>
-
+           <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
               {/* Sound alert triggers */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', borderTop: '1px solid var(--surface-border)', paddingTop: '1rem' }}>
-                <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', borderTop: '1px solid var(--surface-border)', paddingTop: '1rem' }}>
+               <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 600, }}>
                   {language === 'RU' ? 'Звуковое сопровождение' : 'Audio alerts'}
-                </span>
+               </span>
                 
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.75rem', borderRadius: 'var(--radius-md)', background: 'rgba(128, 128, 128, 0.08)', border: '1px solid var(--surface-border)' }} className="sound-toggle-box">
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer', flex: 1 }}>
-                    <input 
+               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.75rem', borderRadius: 'var(--radius-md)', background: 'rgba(128, 128, 128, 0.08)', border: '1px solid var(--surface-border)' }} className="sound-toggle-box">
+                 <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer', flex: 1 }}>
+                   <input 
                       type="checkbox" 
                       checked={soundEnabled}
                       onChange={handleToggleSound}
                       style={{ width: '1.1rem', height: '1.1rem', cursor: 'pointer' }}
                     />
-                    <div style={{ display: 'flex', flexDirection: 'column', marginLeft: '0.25rem' }}>
-                      <span style={{ fontSize: '0.85rem', fontWeight: 600 }}>{language === 'RU' ? 'Звук уведомлений' : 'Enable sound notifications'}</span>
-                      <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>{language === 'RU' ? 'Воспроизводить сигнал при новых продажах' : 'Chime for new sales and low stock alerts'}</span>
-                    </div>
-                  </label>
+                   <div style={{ display: 'flex', flexDirection: 'column', marginLeft: '0.25rem' }}>
+                     <span style={{ fontSize: '0.85rem', fontWeight: 600 }}>{language === 'RU' ? 'Звук уведомлений' : 'Enable sound notifications'}</span>
+                     <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>{language === 'RU' ? 'Воспроизводить сигнал при новых продажах' : 'Chime for new sales and low stock alerts'}</span>
+                   </div>
+                 </label>
                   
-                  <button 
+                 <button 
                     onClick={playSynthesizedChime}
                     className="btn btn-secondary"
                     style={{ padding: '0.35rem 0.6rem', fontSize: '0.75rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.25rem' }}
                   >
-                    <Music size={14} /> {language === 'RU' ? 'Тест' : 'Test'}
-                  </button>
-                </div>
-              </div>
+                   <Music size={14} /> {language === 'RU' ? 'Тест' : 'Test'}
+                 </button>
+               </div>
+             </div>
 
-            </div>
-          </div>
+           </div>
+         </div>
 
           {/* Card 3: Notifications */}
-          <div className="glass-card" style={{ padding: '1.5rem', background: 'var(--surface-base)' }}>
-            <h3 style={{ margin: '0 0 1.25rem 0', fontSize: '1.15rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <Bell size={20} /> {language === 'RU' ? 'Настройка уведомлений' : 'Notifications Settings'}
-            </h3>
+         <div className="glass-card" style={{ padding: '1.5rem', background: 'var(--surface-base)' }}>
+           <h3 style={{ margin: '0 0 1.25rem 0', fontSize: '1.15rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+             <Bell size={20} /> {language === 'RU' ? 'Настройка уведомлений' : 'Notifications Settings'}
+           </h3>
             
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+           <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+               <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 600, }}>
                   {language === 'RU' ? 'Каналы уведомлений' : 'Alert Channels'}
-                </span>
+               </span>
                 
-                <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.75rem', borderRadius: 'var(--radius-md)', background: 'rgba(128, 128, 128, 0.08)', border: '1px solid var(--surface-border)', cursor: 'pointer' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    <PartyPopper size={20} color="var(--primary)" />
-                    <div style={{ display: 'flex', flexDirection: 'column' }}>
-                      <span style={{ fontSize: '0.85rem', fontWeight: 600 }}>{language === 'RU' ? 'Продажи' : 'Sales Alerts'}</span>
-                      <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>{language === 'RU' ? 'Покупки на сайте и кассе' : 'Showcase & WooCommerce checkout alerts'}</span>
-                    </div>
-                  </div>
-                  <input 
+               <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.75rem', borderRadius: 'var(--radius-md)', background: 'rgba(128, 128, 128, 0.08)', border: '1px solid var(--surface-border)', cursor: 'pointer' }}>
+                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                   <PartyPopper size={20} color="var(--primary)" />
+                   <div style={{ display: 'flex', flexDirection: 'column' }}>
+                     <span style={{ fontSize: '0.85rem', fontWeight: 600 }}>{language === 'RU' ? 'Продажи' : 'Sales Alerts'}</span>
+                     <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>{language === 'RU' ? 'Покупки на сайте и кассе' : 'Showcase & WooCommerce checkout alerts'}</span>
+                   </div>
+                 </div>
+                 <input 
                     type="checkbox" 
                     checked={notifSettings.enableSales}
                     onChange={() => handleToggleSetting('enableSales')}
                     style={{ width: '1.1rem', height: '1.1rem', cursor: 'pointer' }}
                   />
-                </label>
+               </label>
 
-                <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.75rem', borderRadius: 'var(--radius-md)', background: 'rgba(128, 128, 128, 0.08)', border: '1px solid var(--surface-border)', cursor: 'pointer' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    <AlertTriangle size={20} color="var(--warning)" />
-                    <div style={{ display: 'flex', flexDirection: 'column' }}>
-                      <span style={{ fontSize: '0.85rem', fontWeight: 600 }}>{language === 'RU' ? 'Низкий запас товаров' : 'Low Stock alerts'}</span>
-                      <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>{language === 'RU' ? 'Предупреждения об остатках сырья' : 'Warehouse stock threshold triggers'}</span>
-                    </div>
-                  </div>
-                  <input 
+               <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.75rem', borderRadius: 'var(--radius-md)', background: 'rgba(128, 128, 128, 0.08)', border: '1px solid var(--surface-border)', cursor: 'pointer' }}>
+                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                   <AlertTriangle size={20} color="var(--warning)" />
+                   <div style={{ display: 'flex', flexDirection: 'column' }}>
+                     <span style={{ fontSize: '0.85rem', fontWeight: 600 }}>{language === 'RU' ? 'Низкий запас товаров' : 'Low Stock alerts'}</span>
+                     <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>{language === 'RU' ? 'Предупреждения об остатках сырья' : 'Warehouse stock threshold triggers'}</span>
+                   </div>
+                 </div>
+                 <input 
                     type="checkbox" 
                     checked={notifSettings.enableLowStock}
                     onChange={() => handleToggleSetting('enableLowStock')}
                     style={{ width: '1.1rem', height: '1.1rem', cursor: 'pointer' }}
                   />
-                </label>
+               </label>
 
-                <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.75rem', borderRadius: 'var(--radius-md)', background: 'rgba(128, 128, 128, 0.08)', border: '1px solid var(--surface-border)', cursor: 'pointer' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    <Settings size={20} color="var(--text-main)" />
-                    <div style={{ display: 'flex', flexDirection: 'column' }}>
-                      <span style={{ fontSize: '0.85rem', fontWeight: 600 }}>{language === 'RU' ? 'Операции на складе' : 'Operational Actions'}</span>
-                      <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>{language === 'RU' ? 'Поставки, расходы и списания брака' : 'Logistics, defects, bookkeeping and assemblies'}</span>
-                    </div>
-                  </div>
-                  <input 
+               <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.75rem', borderRadius: 'var(--radius-md)', background: 'rgba(128, 128, 128, 0.08)', border: '1px solid var(--surface-border)', cursor: 'pointer' }}>
+                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                   <Settings size={20} color="var(--text-main)" />
+                   <div style={{ display: 'flex', flexDirection: 'column' }}>
+                     <span style={{ fontSize: '0.85rem', fontWeight: 600 }}>{language === 'RU' ? 'Операции на складе' : 'Operational Actions'}</span>
+                     <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>{language === 'RU' ? 'Поставки, расходы и списания брака' : 'Logistics, defects, bookkeeping and assemblies'}</span>
+                   </div>
+                 </div>
+                 <input 
                     type="checkbox" 
                     checked={notifSettings.enableOperations}
                     onChange={() => handleToggleSetting('enableOperations')}
                     style={{ width: '1.1rem', height: '1.1rem', cursor: 'pointer' }}
                   />
-                </label>
-              </div>
+               </label>
+             </div>
 
               {notifSettings.enableLowStock && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginTop: '0.5rem', paddingLeft: '0.25rem' }}>
-                  <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginTop: '0.5rem', paddingLeft: '0.25rem' }}>
+                 <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 600, }}>
                     {language === 'RU' ? 'Остатки по категориям' : 'Stock levels by category'}
-                  </span>
+                 </span>
                   
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
-                    <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.5rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--surface-border)', cursor: 'pointer', background: notifSettings.categories.FLOWER ? 'rgba(124, 58, 237, 0.05)' : 'var(--surface-base)' }}>
-                      <input 
+                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
+                   <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.5rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--surface-border)', cursor: 'pointer', background: notifSettings.categories.FLOWER ? 'rgba(124, 58, 237, 0.05)' : 'var(--surface-base)' }}>
+                     <input 
                         type="checkbox" 
                         checked={notifSettings.categories.FLOWER}
                         onChange={() => handleToggleCategory('FLOWER')}
                         style={{ cursor: 'pointer' }}
                       />
-                      <span style={{ fontSize: '0.8rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.35rem' }}><Flower2 size={16} /> {language === 'RU' ? 'Цветы' : 'Flowers'}</span>
-                    </label>
+                     <span style={{ fontSize: '0.8rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.35rem' }}><Flower2 size={16} /> {language === 'RU' ? 'Цветы' : 'Flowers'}</span>
+                   </label>
 
-                    <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.5rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--surface-border)', cursor: 'pointer', background: notifSettings.categories.PACKAGING ? 'rgba(249, 115, 22, 0.05)' : 'var(--surface-base)' }}>
-                      <input 
+                   <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.5rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--surface-border)', cursor: 'pointer', background: notifSettings.categories.PACKAGING ? 'rgba(249, 115, 22, 0.05)' : 'var(--surface-base)' }}>
+                     <input 
                         type="checkbox" 
                         checked={notifSettings.categories.PACKAGING}
                         onChange={() => handleToggleCategory('PACKAGING')}
                         style={{ cursor: 'pointer' }}
                       />
-                      <span style={{ fontSize: '0.8rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.35rem' }}><Package size={16} /> {language === 'RU' ? 'Упаковка' : 'Packaging'}</span>
-                    </label>
+                     <span style={{ fontSize: '0.8rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.35rem' }}><Package size={16} /> {language === 'RU' ? 'Упаковка' : 'Packaging'}</span>
+                   </label>
 
-                    <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.5rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--surface-border)', cursor: 'pointer', background: notifSettings.categories.GIFT ? 'rgba(236, 72, 153, 0.05)' : 'var(--surface-base)' }}>
-                      <input 
+                   <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.5rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--surface-border)', cursor: 'pointer', background: notifSettings.categories.GIFT ? 'rgba(236, 72, 153, 0.05)' : 'var(--surface-base)' }}>
+                     <input 
                         type="checkbox" 
                         checked={notifSettings.categories.GIFT}
                         onChange={() => handleToggleCategory('GIFT')}
                         style={{ cursor: 'pointer' }}
                       />
-                      <span style={{ fontSize: '0.8rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.35rem' }}><Gift size={16} /> {language === 'RU' ? 'Подарки' : 'Gifts'}</span>
-                    </label>
+                     <span style={{ fontSize: '0.8rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.35rem' }}><Gift size={16} /> {language === 'RU' ? 'Подарки' : 'Gifts'}</span>
+                   </label>
 
-                    <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.5rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--surface-border)', cursor: 'pointer', background: notifSettings.categories.MATERIAL ? 'rgba(16, 185, 129, 0.05)' : 'var(--surface-base)' }}>
-                      <input 
+                   <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.5rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--surface-border)', cursor: 'pointer', background: notifSettings.categories.MATERIAL ? 'rgba(16, 185, 129, 0.05)' : 'var(--surface-base)' }}>
+                     <input 
                         type="checkbox" 
                         checked={notifSettings.categories.MATERIAL}
                         onChange={() => handleToggleCategory('MATERIAL')}
                         style={{ cursor: 'pointer' }}
                       />
-                      <span style={{ fontSize: '0.8rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.35rem' }}><Hammer size={16} /> {language === 'RU' ? 'Материалы' : 'Materials'}</span>
-                    </label>
-                  </div>
-                </div>
+                     <span style={{ fontSize: '0.8rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.35rem' }}><Hammer size={16} /> {language === 'RU' ? 'Материалы' : 'Materials'}</span>
+                   </label>
+                 </div>
+               </div>
               )}
-            </div>
-          </div>
+           </div>
+         </div>
 
-        </div>
+       </div>
 
         {/* RIGHT COLUMN: WooCommerce, Database & Info */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
+       <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
           
           {/* Card 4: WooCommerce Dynamic Integration settings */}
-          <div className="glass-card" style={{ padding: '1.5rem', background: 'var(--surface-base)' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
-              <h3 style={{ margin: 0, fontSize: '1.15rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <ShoppingCart size={20} /> WooCommerce Integration
-              </h3>
+         <div className="glass-card" style={{ padding: '1.5rem', background: 'var(--surface-base)' }}>
+           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
+             <h3 style={{ margin: 0, fontSize: '1.15rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+               <ShoppingCart size={20} /> {language === 'RU' ? 'Интеграция WooCommerce' : 'WooCommerce integration'}
+             </h3>
               {wpTestStatus === 'success' && (
-                <span className="badge badge-green" style={{ fontSize: '0.65rem' }}>CONNECTED</span>
+               <span className="badge badge-green" style={{ fontSize: '0.65rem' }}>{language === 'RU' ? 'Подключено' : 'Connected'}</span>
               )}
               {wpTestStatus === 'failed' && (
-                <span className="badge badge-orange" style={{ fontSize: '0.65rem', background: 'rgba(239, 68, 68, 0.08)', color: 'var(--error)' }}>FAILED</span>
+               <span className="badge badge-orange" style={{ fontSize: '0.65rem', background: 'rgba(239, 68, 68, 0.08)', color: 'var(--error)' }}>{language === 'RU' ? 'Нет соединения' : 'Not connected'}</span>
               )}
-            </div>
+           </div>
 
-            <form onSubmit={handleSaveWpConfig} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-              {wpSaveSuccess && (
-                <div style={{ padding: '0.65rem 0.85rem', borderRadius: 'var(--radius-md)', background: 'rgba(16, 185, 129, 0.08)', border: '1px solid #dcfce7', color: 'var(--success)', fontSize: '0.85rem', fontWeight: 600 }}>
-                  🎉 {wpSaveSuccess}
-                </div>
-              )}
-              {wpSaveError && (
-                <div style={{ padding: '0.65rem 0.85rem', borderRadius: 'var(--radius-md)', background: 'rgba(239, 68, 68, 0.08)', border: '1px solid #fee2e2', color: 'var(--error)', fontSize: '0.85rem', fontWeight: 600 }}>
-                  ⚠️ {wpSaveError}
-                </div>
-              )}
+           <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+             <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', margin: 0 }}>
+                {language === 'RU'
+                  ? 'Адрес магазина и ключи WooCommerce задаются в переменных окружения сервера (WOOCOMMERCE_URL, WOOCOMMERCE_CONSUMER_KEY, WOOCOMMERCE_CONSUMER_SECRET) и в панели не хранятся.'
+                  : 'The store URL and WooCommerce keys are set in server environment variables (WOOCOMMERCE_URL, WOOCOMMERCE_CONSUMER_KEY, WOOCOMMERCE_CONSUMER_SECRET) and are not stored in the panel.'}
+             </p>
+             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.85rem' }}>
+               <span className="status-dot" data-ok={wpConfigured ? 'true' : 'false'} />
+               <span>{wpConfigured === null
+                  ? (language === 'RU' ? 'Проверяем настройки…' : 'Checking configuration…')
+                  : wpConfigured
+                    ? (language === 'RU' ? 'Ключи заданы на сервере' : 'Keys are set on the server')
+                    : (language === 'RU' ? 'Ключи на сервере не заданы' : 'Keys are not set on the server')}</span>
+             </div>
               {wpTestMessage && (
-                <div style={{ 
-                  padding: '0.65rem 0.85rem', 
-                  borderRadius: 'var(--radius-md)', 
-                  background: wpTestStatus === 'success' ? '#f0fdf4' : '#fef2f2', 
-                  border: `1px solid ${wpTestStatus === 'success' ? '#dcfce7' : '#fee2e2'}`, 
-                  color: wpTestStatus === 'success' ? 'var(--success)' : 'var(--error)', 
-                  fontSize: '0.85rem', 
-                  fontWeight: 600 
+               <div style={{
+                  padding: '0.65rem 0.85rem',
+                  borderRadius: 'var(--radius-md)',
+                  background: wpTestStatus === 'success' ? 'rgba(47, 93, 58, 0.08)' : 'rgba(220, 38, 38, 0.08)',
+                  border: '1px solid var(--surface-border)',
+                  color: wpTestStatus === 'success' ? 'var(--success)' : 'var(--error)',
+                  fontSize: '0.85rem',
+                  fontWeight: 600
                 }}>
-                  {wpTestStatus === 'success' ? '🔌' : '❌'} {wpTestMessage}
-                </div>
+                  {wpTestMessage}
+               </div>
               )}
-
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-                <label style={{ fontSize: '0.85rem', fontWeight: 600 }}>WooCommerce Store URL:</label>
-                <input 
-                  type="url" 
-                  className="input-field" 
-                  value={wpUrl}
-                  onChange={e => setWpUrl(e.target.value)}
-                  placeholder="https://sarasotaflowersgifts.com"
-                  style={{ background: 'rgba(128, 128, 128, 0.08)' }}
-                  required
-                />
-              </div>
-
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-                <label style={{ fontSize: '0.85rem', fontWeight: 600 }}>Consumer Key (CK):</label>
-                <input 
-                  type="text" 
-                  className="input-field" 
-                  value={wpCk}
-                  onChange={e => setWpCk(e.target.value)}
-                  placeholder="ck_..."
-                  style={{ background: 'rgba(128, 128, 128, 0.08)', fontFamily: 'monospace' }}
-                  required
-                />
-              </div>
-
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-                <label style={{ fontSize: '0.85rem', fontWeight: 600 }}>Consumer Secret (CS):</label>
-                <input 
-                  type="password" 
-                  className="input-field" 
-                  value={wpCs}
-                  onChange={e => setWpCs(e.target.value)}
-                  placeholder="cs_..."
-                  style={{ background: 'rgba(128, 128, 128, 0.08)', fontFamily: 'monospace' }}
-                  required
-                />
-              </div>
-
-              <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.5rem' }}>
-                <button 
-                  type="submit" 
-                  disabled={isSavingWp}
-                  className="btn btn-primary"
-                  style={{ flex: 1, fontWeight: 600 }}
-                >
-                  {isSavingWp ? '...' : <><Save size={16} /> {language === 'RU' ? 'Сохранить API ключи' : 'Save API Keys'}</>}
-                </button>
-                <button 
+             <div>
+               <button
                   type="button"
                   onClick={handleTestWpConfig}
-                  disabled={isTestingWp || !wpUrl}
+                  disabled={isTestingWp || !wpConfigured}
                   className="btn btn-secondary"
-                  style={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.35rem' }}
                 >
-                  {isTestingWp ? '...' : <><Plug size={16} /> {language === 'RU' ? 'Тест' : 'Test Connection'}</>}
-                </button>
-              </div>
-            </form>
-          </div>
+                  {isTestingWp ? '…' : <><Plug size={16} strokeWidth={1.5} /> {language === 'RU' ? 'Проверить соединение' : 'Test connection'}</>}
+               </button>
+             </div>
+           </div>
+         </div>
 
           {/* Card 5: Daily Automated Backups */}
-          <div className="glass-card" style={{ padding: '1.5rem', background: 'var(--surface-base)' }}>
-            <h3 style={{ margin: '0 0 1.25rem 0', fontSize: '1.15rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <Save size={20} /> {language === 'RU' ? 'Автоматические бэкапы' : 'Daily Automated Backups'}
-            </h3>
+         <div className="glass-card" style={{ padding: '1.5rem', background: 'var(--surface-base)' }}>
+           <h3 style={{ margin: '0 0 1.25rem 0', fontSize: '1.15rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+             <Save size={20} /> {language === 'RU' ? 'Автоматические бэкапы' : 'Daily Automated Backups'}
+           </h3>
 
             {restoreError && (
-              <div style={{ padding: '0.65rem 0.85rem', borderRadius: 'var(--radius-md)', background: 'rgba(239, 68, 68, 0.08)', border: '1px solid #fee2e2', color: 'var(--error)', fontSize: '0.85rem', fontWeight: 600, marginBottom: '1rem' }}>
-                ⚠️ {restoreError}
-              </div>
+             <div style={{ padding: '0.65rem 0.85rem', borderRadius: 'var(--radius-md)', background: 'rgba(239, 68, 68, 0.08)', border: '1px solid #fee2e2', color: 'var(--error)', fontSize: '0.85rem', fontWeight: 600, marginBottom: '1rem' }}>
+                 {restoreError}
+             </div>
             )}
             {restoreSuccess && (
-              <div style={{ padding: '0.65rem 0.85rem', borderRadius: 'var(--radius-md)', background: 'rgba(16, 185, 129, 0.08)', border: '1px solid #dcfce7', color: 'var(--success)', fontSize: '0.85rem', fontWeight: 600, marginBottom: '1rem' }}>
-                🎉 {restoreSuccess}
-              </div>
+             <div style={{ padding: '0.65rem 0.85rem', borderRadius: 'var(--radius-md)', background: 'rgba(16, 185, 129, 0.08)', border: '1px solid #dcfce7', color: 'var(--success)', fontSize: '0.85rem', fontWeight: 600, marginBottom: '1rem' }}>
+                 {restoreSuccess}
+             </div>
             )}
             {backupMsg && (
-              <div style={{ padding: '0.65rem 0.85rem', borderRadius: 'var(--radius-md)', background: backupMsg.startsWith('✅') ? '#f0fdf4' : '#fef2f2', border: `1px solid ${backupMsg.startsWith('✅') ? '#dcfce7' : '#fee2e2'}`, color: backupMsg.startsWith('✅') ? 'var(--success)' : 'var(--error)', fontSize: '0.85rem', fontWeight: 600, marginBottom: '1rem' }}>
+             <div style={{ padding: '0.65rem 0.85rem', borderRadius: 'var(--radius-md)', background: backupMsg.startsWith('') ? '#f0fdf4' : '#fef2f2', border: `1px solid ${backupMsg.startsWith('') ? '#dcfce7' : '#fee2e2'}`, color: backupMsg.startsWith('') ? 'var(--success)' : 'var(--error)', fontSize: '0.85rem', fontWeight: 600, marginBottom: '1rem' }}>
                 {backupMsg}
-              </div>
+             </div>
             )}
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+           <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
               {/* Status bar */}
-              <div style={{ padding: '0.75rem', borderRadius: 'var(--radius-md)', background: 'rgba(16, 185, 129, 0.04)', border: '1px solid rgba(16, 185, 129, 0.1)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontWeight: 700, fontSize: '0.85rem', color: 'var(--success)', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                  <CheckCircle2 size={16} /> {language === 'RU' ? 'Авто-бэкапы: Активно' : 'Auto-Backups: Active'}
-                </span>
-                <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 600 }}>
+             <div style={{ padding: '0.75rem', borderRadius: 'var(--radius-md)', background: 'rgba(16, 185, 129, 0.04)', border: '1px solid rgba(16, 185, 129, 0.1)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+               <span style={{ fontWeight: 700, fontSize: '0.85rem', color: 'var(--success)', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                 <CheckCircle2 size={16} /> {language === 'RU' ? 'Авто-бэкапы: Активно' : 'Auto-Backups: Active'}
+               </span>
+               <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 600 }}>
                   Макс. 7 дней · 03:00 AM
-                </span>
-              </div>
+               </span>
+             </div>
 
               {/* Backup list */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem' }}>
-                  <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem' }}>
+                 <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-muted)', }}>
                     {language === 'RU' ? `Доступные бэкапы (${backups.length}/7)` : `Available Backups (${backups.length}/7)`}
-                  </span>
-                  <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-                    <input 
+                 </span>
+                 <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                   <input 
                       type="file" 
                       id="import-backup-file" 
                       accept=".json" 
                       onChange={handleImportBackup} 
                       style={{ display: 'none' }} 
                     />
-                    <button
+                   <button
                       onClick={() => document.getElementById('import-backup-file')?.click()}
                       className="btn btn-secondary"
                      
                       style={{ padding: '0.3rem 0.65rem', fontSize: '0.75rem', fontWeight: 600 }}
                     >
-                      <Upload size={14} /> {language === 'RU' ? 'Импортировать' : 'Import'}
-                    </button>
-                    <button
+                     <Upload size={14} /> {language === 'RU' ? 'Импортировать' : 'Import'}
+                   </button>
+                   <button
                       onClick={handleCreateBackup}
                       disabled={isCreatingBackup}
                       className="btn btn-secondary"
                       style={{ padding: '0.3rem 0.65rem', fontSize: '0.75rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.35rem' }}
                     >
                       {isCreatingBackup ? '...' : <><Plus size={14} /> {language === 'RU' ? 'Создать сейчас' : 'Create Now'}</>}
-                    </button>
-                  </div>
-                </div>
+                   </button>
+                 </div>
+               </div>
 
                 {backupsLoading ? (
-                  <div style={{ padding: '1.5rem', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
+                 <div style={{ padding: '1.5rem', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
                     {language === 'RU' ? 'Загрузка...' : 'Loading...'}
-                  </div>
+                 </div>
                 ) : backups.length === 0 ? (
-                  <div style={{ padding: '1.25rem', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.85rem', border: '1px dashed var(--surface-border)', borderRadius: 'var(--radius-md)' }}>
-                    <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '0.5rem', opacity: 0.5 }}><Package size={24} /></div>
+                 <div style={{ padding: '1.25rem', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.85rem', border: '1px solid var(--surface-border)', borderRadius: 'var(--radius-md)' }}>
+                   <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '0.5rem', opacity: 0.5 }}><Package size={24} /></div>
                     {language === 'RU' ? 'Бэкапов пока нет. Нажмите «Создать сейчас» или «Импортировать».' : 'No backups yet. Click "Create Now" or "Import".'}
-                  </div>
+                 </div>
                 ) : (
                   backups.map((backup: any, idx: number) => (
-                    <div key={backup.filename} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.6rem 0.85rem', borderRadius: 'var(--radius-sm)', background: idx === 0 ? 'rgba(16,185,129,0.04)' : '#fafafa', border: `1px solid ${idx === 0 ? 'rgba(16,185,129,0.15)' : 'var(--surface-border)'}` }}>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.1rem' }}>
-                        <span style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                   <div key={backup.filename} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.6rem 0.85rem', borderRadius: 'var(--radius-sm)', background: idx === 0 ? 'rgba(16,185,129,0.04)' : '#fafafa', border: `1px solid ${idx === 0 ? 'rgba(16,185,129,0.15)' : 'var(--surface-border)'}` }}>
+                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.1rem' }}>
+                       <span style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                           {idx === 0 && <span style={{ fontSize: '0.65rem', background: 'rgba(16,185,129,0.12)', color: 'var(--success)', padding: '0.05rem 0.3rem', borderRadius: '3px', fontWeight: 800 }}>LATEST</span>}
                           {backup.label}
-                        </span>
-                        <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                       </span>
+                       <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
                           {backup.filename} · {backup.sizeKb} KB
-                        </span>
-                      </div>
-                      <div style={{ display: 'flex', gap: '0.35rem', alignItems: 'center' }}>
-                        <button
+                       </span>
+                     </div>
+                     <div style={{ display: 'flex', gap: '0.35rem', alignItems: 'center' }}>
+                       <button
                           onClick={() => handleDownloadBackup(backup.filename)}
                           className="btn btn-secondary"
                           style={{ padding: '0.3rem 0.5rem', fontSize: '0.75rem', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
                           title={language === 'RU' ? 'Скачать файл бэкапа' : 'Download backup file'}
                         >
-                          <Download size={14} />
-                        </button>
-                        <button
+                         <Download size={14} />
+                       </button>
+                       <button
                           onClick={() => handleRestoreFromBackup(backup.filename, backup.label)}
                           disabled={isRestoring}
                           className="btn btn-secondary"
                           style={{ padding: '0.3rem 0.65rem', fontSize: '0.75rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.35rem' }}
                           title={language === 'RU' ? `Восстановить из ${backup.label}` : `Restore from ${backup.label}`}
                         >
-                          <RefreshCw size={14} /> {language === 'RU' ? 'Восстановить' : 'Restore'}
-                        </button>
-                        <button
+                         <RefreshCw size={14} /> {language === 'RU' ? 'Восстановить' : 'Restore'}
+                       </button>
+                       <button
                           onClick={() => handleDeleteBackup(backup.filename)}
                           className="btn btn-secondary"
                          
                           style={{ padding: '0.3rem 0.5rem', fontSize: '0.75rem', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--error)' }}
                           title={language === 'RU' ? 'Удалить бэкап' : 'Delete backup'}
                         >
-                          <Trash2 size={14} />
-                        </button>
-                      </div>
-                    </div>
+                         <Trash2 size={14} />
+                       </button>
+                     </div>
+                   </div>
                   ))
                 )}
-              </div>
-            </div>
-          </div>
+             </div>
+           </div>
+         </div>
 
           {/* Card 6: System Information */}
-          <div className="glass-card" style={{ padding: '1.5rem', background: 'var(--surface-base)' }}>
-            <h3 style={{ margin: '0 0 1.25rem 0', fontSize: '1.15rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <BarChart2 size={20} /> {language === 'RU' ? 'Информация о системе' : 'System Environment'}
-            </h3>
+         <div className="glass-card" style={{ padding: '1.5rem', background: 'var(--surface-base)' }}>
+           <h3 style={{ margin: '0 0 1.25rem 0', fontSize: '1.15rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+             <BarChart2 size={20} /> {language === 'RU' ? 'Информация о системе' : 'System Environment'}
+           </h3>
             
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #f5f5f5', paddingBottom: '0.5rem' }}>
-                <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>{language === 'RU' ? 'Текущий пользователь:' : 'Active Profile:'}</span>
-                <span style={{ fontSize: '0.85rem', fontWeight: 700 }}>{user.name} ({user.role})</span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #f5f5f5', paddingBottom: '0.5rem' }}>
-                <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>{language === 'RU' ? 'База данных:' : 'Database Engine:'}</span>
-                <span style={{ fontSize: '0.85rem', fontWeight: 600 }}>Supabase (PostgreSQL)</span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #f5f5f5', paddingBottom: '0.5rem' }}>
-                <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>{language === 'RU' ? 'Синхронизация WooCommerce:' : 'WooCommerce Sync:'}</span>
-                <span style={{ fontSize: '0.85rem', color: 'var(--success)', fontWeight: 700 }}>● Active (dynamic)</span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #f5f5f5', paddingBottom: '0.5rem' }}>
-                <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>{language === 'RU' ? 'Регион по умолчанию:' : 'Locale:'}</span>
-                <div style={{ display: 'flex', gap: '0.25rem' }}>
-                  <button 
+           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+             <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid var(--surface-border)', paddingBottom: '0.5rem' }}>
+               <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>{language === 'RU' ? 'Текущий пользователь:' : 'Active Profile:'}</span>
+               <span style={{ fontSize: '0.85rem', fontWeight: 700 }}>{user.name} ({user.role})</span>
+             </div>
+             <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid var(--surface-border)', paddingBottom: '0.5rem' }}>
+               <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>{language === 'RU' ? 'База данных:' : 'Database Engine:'}</span>
+               <span style={{ fontSize: '0.85rem', fontWeight: 600 }}>Supabase (PostgreSQL)</span>
+             </div>
+             <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid var(--surface-border)', paddingBottom: '0.5rem' }}>
+               <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>{language === 'RU' ? 'Синхронизация WooCommerce:' : 'WooCommerce Sync:'}</span>
+               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', fontSize: '0.85rem', color: 'var(--success)', fontWeight: 600 }}><span className="status-dot" data-ok="true" /> {language === 'RU' ? 'Активно' : 'Active'}</span>
+             </div>
+             <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid var(--surface-border)', paddingBottom: '0.5rem' }}>
+               <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>{language === 'RU' ? 'Регион по умолчанию:' : 'Locale:'}</span>
+               <div style={{ display: 'flex', gap: '0.25rem' }}>
+                 <button 
                     onClick={() => setLanguage('RU')} 
                     className={language === 'RU' ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'}
                     style={{ fontSize: '0.75rem', fontWeight: 600, padding: '0.1rem 0.4rem' }}
                   >
                     RU
-                  </button>
-                  <button 
+                 </button>
+                 <button 
                     onClick={() => setLanguage('EN')} 
                     className={language === 'EN' ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'}
                     style={{ fontSize: '0.75rem', fontWeight: 600, padding: '0.1rem 0.4rem' }}
                   >
                     EN
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
+                 </button>
+               </div>
+             </div>
+           </div>
+         </div>
 
-        </div>
+       </div>
 
-      </div>
+     </div>
 
-      <style dangerouslySetInnerHTML={{ __html: `
+     <style dangerouslySetInnerHTML={{ __html: `
         @media (max-width: 768px) {
           .settings-grid {
             grid-template-columns: 1fr !important;
@@ -1012,6 +886,6 @@ export default function SettingsPage() {
           }
         }
       `}} />
-    </div>
+   </div>
   );
 }

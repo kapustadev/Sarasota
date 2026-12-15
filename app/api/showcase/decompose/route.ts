@@ -17,7 +17,7 @@ export async function POST(req: Request) {
       if (!item) throw new Error('Showcase item not found');
 
       // "Разобрать" = DECOMPOSED (returns stock, not a defect)
-      // "Списать"   = DEFECT (lost goods, counted in write-off analytics)
+      // "Списать"  = DEFECT (lost goods, counted in write-off analytics)
       const newStatus = isDefect ? 'DEFECT' : 'DECOMPOSED';
 
       await tx.showcaseItem.update({

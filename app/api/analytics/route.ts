@@ -90,7 +90,7 @@ export async function GET(req: Request) {
           createdAt: { gte: startDate, lte: endDate }
         }
       }),
-      prisma.wpConfig.findUnique({ where: { key: 'wordpress_url' } })
+      Promise.resolve(null)
     ]);
 
     const productMap = new Map();
@@ -431,7 +431,7 @@ export async function GET(req: Request) {
         suppliers: filterSuppliersList
       },
       onlineSalesDetails,
-      wpBaseUrl: wpConfig?.value || process.env.WC_URL || '',
+      wpBaseUrl: process.env.WOOCOMMERCE_URL || '',
       range
     });
   } catch (error: any) {

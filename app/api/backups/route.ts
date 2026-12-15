@@ -1,6 +1,7 @@
 export const dynamic = 'force-dynamic';
 
 import { NextResponse } from 'next/server';
+import { requireOwner } from '@/lib/require-owner';
 import { prisma } from '@/lib/prisma';
 import fs from 'fs';
 import path from 'path';
@@ -49,7 +50,9 @@ function getBackupFiles(): BackupEntry[] {
 }
 
 // GET — list all available backups
-export async function GET() {
+export async function GET(req: Request) {
+  const denied = requireOwner(req);
+  if (denied) return denied;
   try {
     const backups = getBackupFiles();
     return NextResponse.json({ backups });
@@ -60,6 +63,8 @@ export async function GET() {
 
 // POST actions: create, restore, delete
 export async function POST(req: Request) {
+  const denied = requireOwner(req);
+  if (denied) return denied;
   try {
     const { action, filename } = await req.json();
 
