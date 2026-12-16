@@ -13,17 +13,17 @@ export async function GET(req: Request) {
     const wpProducts = await WooCommerceClient.getProducts();
 
     // 2. Fetch Local Recipes
-    const localRecipes = await prisma.wpProductRecipe.findMany({});
+    const [localRecipes, internalProducts] = await Promise.all([
+      prisma.wpProductRecipe.findMany({}),
+      prisma.product.findMany({}),
+    ]);
     const recipeMap = new Map<number, any>(localRecipes.map((r: any) => [r.wpProductId, r]));
-
-    // 3. Fetch Internal Warehouse Products to match SKU/Barcode
-    const internalProducts = await prisma.product.findMany({});
     
     // Create fast lookup maps for internal products
-    const skuMap = new Map(internalProducts.map(p => [p.sku.toLowerCase(), p]));
+    const skuMap = new Map(internalProducts.map((p: any) => [p.sku.toLowerCase(), p]));
     
     const barcodeMap = new Map();
-    internalProducts.forEach(p => {
+    internalProducts.forEach((p: any) => {
       if (p.barcode) {
         barcodeMap.set(p.barcode.toLowerCase(), p);
       }
@@ -55,8 +55,9 @@ export async function GET(req: Request) {
             matchedVarProduct = barcodeMap.get(v.barcode.toLowerCase());
           }
 
+          const { description: _vd, images: _vi, ...slimVar } = v;
           return {
-            ...v,
+            ...slimVar,
             recipe: varRecipe ? parseJsonSafe(varRecipe.recipe, []) : [],
             isLinked: !!varRecipe || !!matchedVarProduct,
             directMatch: matchedVarProduct ? {
@@ -71,8 +72,10 @@ export async function GET(req: Request) {
         });
       }
 
+      const { description: _d, short_description: _sd, images, ...slim } = p;
       return {
-        ...p,
+        ...slim,
+        images: images?.slice(0, 1) || [],
         recipe: recipeRecord ? parseJsonSafe(recipeRecord.recipe, []) : [],
         supplier: recipeRecord?.supplier || null,
         isLinked: !!recipeRecord || !!matchedWarehouseProduct || (enrichedVariations.length > 0 && enrichedVariations.every((ev: any) => ev.isLinked)),

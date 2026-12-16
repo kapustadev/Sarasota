@@ -1,7 +1,7 @@
 'use client';
 import { fmtMoney, fmtQty } from '../../lib/format';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { useLanguage } from '../components/LanguageContext';
 import { useAuth } from '../components/AuthProvider';
@@ -22,6 +22,7 @@ export default function WpProductsPage() {
   const [wpSearchQuery, setWpSearchQuery] = useState('');
   const [wpFilterCategory, setWpFilterCategory] = useState('ALL');
   const [connectionError, setConnectionError] = useState<string | null>(null);
+  const [visibleCount, setVisibleCount] = useState(48);
 
   // WooCommerce Edit Modal State (WooCommerce Fields)
   const [isWpModalOpen, setIsWpModalOpen] = useState(false);
@@ -508,7 +509,21 @@ html,body{margin:0;padding:0;width:2.25in;height:1.25in;background:#fff;overflow
   };
 
   // Edit modal handlers
-  const openEditWpModal = (wpProd: any) => {
+  const openEditWpModal = async (wpProdIn: any) => {
+    let wpProd = wpProdIn;
+    try {
+      const res = await fetch(`/api/wp/products/${wpProdIn.id}`);
+      if (!res.ok) throw new Error('detail');
+      const detail = await res.json();
+      wpProd = { ...wpProdIn, ...detail, recipe: wpProdIn.recipe, supplier: wpProdIn.supplier,
+        variations: (detail.variations || []).map((v: any) => {
+          const local = (wpProdIn.variations || []).find((x: any) => x.id === v.id);
+          return { ...v, recipe: local?.recipe || [], isLinked: local?.isLinked, directMatch: local?.directMatch };
+        }) };
+    } catch {
+      alert(tr('Не удалось загрузить полное описание товара, попробуйте ещё раз', 'Could not load full product details, please retry'));
+      return;
+    }
     setEditingWpProduct(wpProd);
     setExpandedVariationId(null);
 
@@ -830,6 +845,15 @@ html,body{margin:0;padding:0;width:2.25in;height:1.25in;background:#fff;overflow
     }
   };
 
+  const filteredWpProducts = useMemo(() => {
+    const q = wpSearchQuery.toLowerCase();
+    return wpProducts.filter(p => {
+      const matchesSearch = !q || p.name.toLowerCase().includes(q) || (p.sku || '').toLowerCase().includes(q);
+      const matchesCategory = wpFilterCategory === 'ALL' || p.categories?.some((c: any) => c.name === wpFilterCategory);
+      return matchesSearch && matchesCategory;
+    });
+  }, [wpProducts, wpSearchQuery, wpFilterCategory]);
+
   return (
    <div className="fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
      <header className="page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '1rem' }}>
@@ -885,13 +909,13 @@ html,body{margin:0;padding:0;width:2.25in;height:1.25in;background:#fff;overflow
             className="input-field" 
             style={{ flex: 2, minWidth: '250px' }}
             value={wpSearchQuery}
-            onChange={e => setWpSearchQuery(e.target.value)}
+            onChange={e => { setWpSearchQuery(e.target.value); setVisibleCount(48); }}
           />
          <select 
             className="input-field" 
             style={{ flex: 1, minWidth: '180px' }}
             value={wpFilterCategory}
-            onChange={e => setWpFilterCategory(e.target.value)}
+            onChange={e => { setWpFilterCategory(e.target.value); setVisibleCount(48); }}
           >
            <option value="ALL">{tr('Все категории сайта', 'All website categories')}</option>
             {categories.length > 0 ? (
@@ -926,13 +950,7 @@ html,body{margin:0;padding:0;width:2.25in;height:1.25in;background:#fff;overflow
          </div>
         ) : (
          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(360px, 1fr))', gap: '1.5rem' }}>
-            {wpProducts
-              .filter(p => {
-                const matchesSearch = p.name.toLowerCase().includes(wpSearchQuery.toLowerCase()) || p.sku.toLowerCase().includes(wpSearchQuery.toLowerCase());
-                const matchesCategory = wpFilterCategory === 'ALL' || p.categories?.some((c: any) => c.name === wpFilterCategory);
-                return matchesSearch && matchesCategory;
-              })
-              .map((wpProd, idx) => {
+            {filteredWpProducts.slice(0, visibleCount).map((wpProd, idx) => {
                 const isVariable = wpProd.type === 'variable';
 
                 // Calculate prices and link status if variable
@@ -998,7 +1016,7 @@ html,body{margin:0;padding:0;width:2.25in;height:1.25in;background:#fff;overflow
                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                       {wpProd.images && wpProd.images.length > 0 && (
                        <div style={{ width: '60px', height: '60px', borderRadius: 'var(--radius-sm)', overflow: 'hidden', border: '1px solid var(--surface-border)', flexShrink: 0 }}>
-                         <img src={wpProd.images[0].src} alt={wpProd.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} onError={(e) => { (e.target as any).style.display = 'none'; }} />
+                         <img src={wpProd.images[0].src.replace(/\.(jpe?g|png|webp)(\?.*)?$/i, '-150x150.$1')} data-full={wpProd.images[0].src} alt={wpProd.name} loading={idx < 12 ? 'eager' : 'lazy'} decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover' }} onError={(e) => { const t = e.target as HTMLImageElement; if (t.dataset.full && t.src !== t.dataset.full) { t.src = t.dataset.full; } else { t.style.display = 'none'; } }} />
                        </div>
                       )}
                      <div style={{ flex: 1, minWidth: 0 }}>
@@ -1126,6 +1144,13 @@ html,body{margin:0;padding:0;width:2.25in;height:1.25in;background:#fff;overflow
                 );
               })}
          </div>
+        )}
+        {!wpLoading && filteredWpProducts.length > visibleCount && (
+          <div style={{ textAlign: 'center', marginTop: '1.5rem' }}>
+            <button className="btn btn-secondary" onClick={() => setVisibleCount(c => c + 96)}>
+              {tr(`Показать ещё (показано ${visibleCount} из ${filteredWpProducts.length})`, `Show more (showing ${visibleCount} of ${filteredWpProducts.length})`)}
+            </button>
+          </div>
         )}
      </section>
 

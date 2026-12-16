@@ -107,6 +107,7 @@ import { BACKUP_DIR } from './backups';
 let productsCache: { at:number; data:WcProduct[] } | null = null;
 let productsRefresh: Promise<WcProduct[]> | null = null;
 let productsForceFresh = false;
+let categoriesCache: { at:number; data:any[] } | null = null;
 const PRODUCTS_TTL_MS = 300000;
 const PRODUCTS_CACHE_FILE = path.join(BACKUP_DIR, 'products-cache.json');
 function loadPersistedProducts(){
@@ -128,6 +129,7 @@ function persistProducts(){
   } catch { /* volume not writable: in-memory cache still works */ }
 }
 export function invalidateProductsCache(){
+  categoriesCache = null;
   // After a write the next read must see fresh data, but keep the stale copy
   // as an error fallback and start refreshing right away.
   productsForceFresh = true;
@@ -256,12 +258,13 @@ export class WooCommerceClient {
   }
 
   static async getCategories(): Promise<any[]> {
+    if (categoriesCache && Date.now() - categoriesCache.at < PRODUCTS_TTL_MS) return categoriesCache.data;
     const allCategories: any[] = [];
     let page = 1;
     let keepFetching = true;
 
     while (keepFetching) {
-      const data = await wcFetch(`products/categories?per_page=100&page=${page}&orderby=id&order=asc`);
+      const data = await wcFetch(`products/categories?per_page=100&page=${page}&orderby=id&order=asc&_fields=id,name,slug,count,parent`);
       if (data && Array.isArray(data) && data.length > 0) {
         allCategories.push(...data);
         if (data.length < 100) {
@@ -274,10 +277,12 @@ export class WooCommerceClient {
       }
     }
 
+    categoriesCache = { at: Date.now(), data: allCategories };
     return allCategories;
   }
 
   static async createCategory(data: { name: string; parent?: number }): Promise<any> {
+    invalidateProductsCache();
     return wcFetch('products/categories', {
       method: 'POST',
       body: JSON.stringify(data)

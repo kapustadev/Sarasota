@@ -4,6 +4,22 @@ import { requireAccess } from '@/lib/auth';
 import { WooCommerceClient } from '@/lib/woocommerce';
 import { prisma } from '@/lib/prisma';
 
+export async function GET(req: Request, props: { params: Promise<{ id: string }> }) {
+  const denied = await requireAccess(req); if (denied) return denied;
+  try {
+    const { id: idStr } = await props.params;
+    const id = parseInt(idStr);
+    if (isNaN(id)) return NextResponse.json({ error: 'Invalid product ID' }, { status: 400 });
+    const cached = await WooCommerceClient.getProducts();
+    const found = cached.find(p => p.id === id);
+    if (found) return NextResponse.json(found);
+    const fresh = await WooCommerceClient.getProduct(id);
+    return NextResponse.json(fresh);
+  } catch (error: any) {
+    return serverError('API error:', error);
+  }
+}
+
 export async function PUT(req: Request, props: { params: Promise<{ id: string }> }) {
   const denied = await requireAccess(req); if (denied) return denied;
   try {
