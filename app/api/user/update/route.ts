@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { getSessionFromRequest, SESSION_COOKIE, createSessionToken, sessionCookieOptions } from '@/lib/session';
 import { hashPassword } from '@/lib/password';
 import { readJson, serverError } from '@/lib/validate';
+import { normalizeRole } from '@/lib/permissions';
 
 export async function POST(req: Request) {
   try {
@@ -14,7 +15,7 @@ export async function POST(req: Request) {
     if (!session) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
-    if (userId !== session.uid && session.role !== 'OWNER') {
+    if (userId !== session.uid && normalizeRole(session.role) !== 'OWNER') {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 

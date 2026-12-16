@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from './prisma';
 import { getSessionFromRequest } from './session';
-import { canAccess } from './permissions';
+import { canAccess, normalizeRole } from './permissions';
 
 export interface AuthUser { id: string; username: string; role: string; name: string }
 
@@ -13,7 +13,7 @@ export async function getAuthUser(req: Request): Promise<AuthUser | null> {
   const user = await prisma.user.findUnique({ where: { id: session.uid } });
   if (!user) return null;
   if ((session.tv ?? 0) !== user.tokenVersion) return null;
-  return { id: user.id, username: user.username, role: user.role, name: user.name };
+  return { id: user.id, username: user.username, role: normalizeRole(user.role), name: user.name };
 }
 
 // Returns an error response when access is denied, otherwise null.

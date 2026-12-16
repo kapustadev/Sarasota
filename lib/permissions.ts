@@ -3,10 +3,19 @@
 // purchases/expenses changes and WooCommerce deletions are OWNER/ACCOUNTANT.
 export type Role = 'OWNER' | 'ACCOUNTANT' | 'EMPLOYEE' | 'DESIGNER';
 
+// Legacy accounts created before the role map use 'ADMIN' for the owner
+// (e.g. the saved 'admin' login). Treat it as OWNER everywhere, otherwise
+// that account silently loses finance, backups and cost prices (403s the
+// UI renders as empty lists / $0 analytics).
+export function normalizeRole(role: string): string {
+  return role === 'ADMIN' ? 'OWNER' : role;
+}
+
 const FINANCE = ['/api/analytics', '/api/expenses', '/api/export'];
 const OWNER_ONLY = ['/api/backups', '/api/dev-reset', '/api/dev-restore'];
 
-export function canAccess(role: string, method: string, pathname: string): boolean {
+export function canAccess(rawRole: string, method: string, pathname: string): boolean {
+  const role = normalizeRole(rawRole);
   const path = pathname.replace(/\/+$/, '') || '/';
   const write = method !== 'GET' && method !== 'HEAD';
   if (role === 'OWNER') return true;
@@ -26,5 +35,6 @@ export function canAccess(role: string, method: string, pathname: string): boole
 }
 
 export function canSeeCost(role: string): boolean {
-  return role === 'OWNER' || role === 'ACCOUNTANT';
+  const normalized = normalizeRole(role);
+  return normalized === 'OWNER' || normalized === 'ACCOUNTANT';
 }
