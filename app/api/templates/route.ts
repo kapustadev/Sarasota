@@ -1,20 +1,24 @@
 export const dynamic = 'force-dynamic';
 
 import { NextResponse } from 'next/server';
+import { serverError } from '@/lib/validate';
+import { requireAccess } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 
-export async function GET() {
+export async function GET(req: Request) {
+  const denied = await requireAccess(req); if (denied) return denied;
   try {
     const templates = await prisma.template.findMany({
       orderBy: { createdAt: 'desc' }
     });
     return NextResponse.json(templates);
   } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return serverError('API error:', error);
   }
 }
 
 export async function POST(req: Request) {
+  const denied = await requireAccess(req); if (denied) return denied;
   try {
     const { name, items, totalCost, totalRetail } = await req.json();
 
@@ -33,6 +37,6 @@ export async function POST(req: Request) {
 
     return NextResponse.json({ success: true, template });
   } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return serverError('API error:', error);
   }
 }

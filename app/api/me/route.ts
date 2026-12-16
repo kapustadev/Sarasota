@@ -8,7 +8,7 @@ export async function GET(req: Request) {
   const session = getSessionFromRequest(req);
   if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   const user = await prisma.user.findUnique({ where: { id: session.uid } });
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  const { password: _, ...userSafe } = user;
+  if (!user || (session.tv ?? 0) !== user.tokenVersion) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const { password: _, tokenVersion, ...userSafe } = user;
   return NextResponse.json({ user: userSafe });
 }

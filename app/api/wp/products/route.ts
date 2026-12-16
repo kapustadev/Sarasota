@@ -1,17 +1,20 @@
 export const dynamic = 'force-dynamic';
 
 import { NextResponse } from 'next/server';
+import { serverError, parseJsonSafe } from '@/lib/validate';
+import { requireAccess } from '@/lib/auth';
 import { WooCommerceClient } from '@/lib/woocommerce';
 import { prisma } from '@/lib/prisma';
 
-export async function GET() {
+export async function GET(req: Request) {
+  const denied = await requireAccess(req); if (denied) return denied;
   try {
     // 1. Fetch WooCommerce Products (Mock or Real Site)
     const wpProducts = await WooCommerceClient.getProducts();
 
     // 2. Fetch Local Recipes
     const localRecipes = await prisma.wpProductRecipe.findMany({});
-    const recipeMap = new Map(localRecipes.map(r => [r.wpProductId, r]));
+    const recipeMap = new Map<number, any>(localRecipes.map((r: any) => [r.wpProductId, r]));
 
     // 3. Fetch Internal Warehouse Products to match SKU/Barcode
     const internalProducts = await prisma.product.findMany({});
@@ -54,7 +57,7 @@ export async function GET() {
 
           return {
             ...v,
-            recipe: varRecipe ? JSON.parse(varRecipe.recipe) : [],
+            recipe: varRecipe ? parseJsonSafe(varRecipe.recipe, []) : [],
             isLinked: !!varRecipe || !!matchedVarProduct,
             directMatch: matchedVarProduct ? {
               id: matchedVarProduct.id,
@@ -70,7 +73,7 @@ export async function GET() {
 
       return {
         ...p,
-        recipe: recipeRecord ? JSON.parse(recipeRecord.recipe) : [],
+        recipe: recipeRecord ? parseJsonSafe(recipeRecord.recipe, []) : [],
         supplier: recipeRecord?.supplier || null,
         isLinked: !!recipeRecord || !!matchedWarehouseProduct || (enrichedVariations.length > 0 && enrichedVariations.every((ev: any) => ev.isLinked)),
         directMatch: matchedWarehouseProduct ? {
@@ -88,11 +91,12 @@ export async function GET() {
     return NextResponse.json(enrichedProducts);
   } catch (error: any) {
     console.error('Error fetching enriched WP products:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return serverError('API error:', error);
   }
 }
 
 export async function POST(req: Request) {
+  const denied = await requireAccess(req); if (denied) return denied;
   try {
     const body = await req.json();
     const { 
@@ -159,7 +163,7 @@ export async function POST(req: Request) {
 
       return NextResponse.json({
         ...newWpProd,
-        recipe: recipeRecord ? JSON.parse(recipeRecord.recipe) : [],
+        recipe: recipeRecord ? parseJsonSafe(recipeRecord.recipe, []) : [],
         supplier: recipeRecord?.supplier || null,
         isLinked: !!recipeRecord,
         variations: []
@@ -253,6 +257,6 @@ export async function POST(req: Request) {
     }
   } catch (error: any) {
     console.error('Error creating WP product:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return serverError('API error:', error);
   }
 }

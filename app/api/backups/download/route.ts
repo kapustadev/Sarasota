@@ -1,6 +1,7 @@
 export const dynamic = 'force-dynamic';
 
 import { NextResponse } from 'next/server';
+import { requireAccess } from '@/lib/auth';
 import { requireOwner } from '@/lib/require-owner';
 import fs from 'fs';
 import path from 'path';
@@ -9,8 +10,9 @@ import { BACKUP_DIR, isSafeBackupName } from '@/lib/backups';
 const PRISMA_DIR = BACKUP_DIR;
 
 export async function GET(req: Request) {
-  const denied = requireOwner(req);
-  if (denied) return denied;
+  const denied = await requireAccess(req); if (denied) return denied;
+  const ownerDenied = requireOwner(req);
+  if (ownerDenied) return ownerDenied;
   try {
     const { searchParams } = new URL(req.url);
     const filename = searchParams.get('filename');
@@ -33,6 +35,6 @@ export async function GET(req: Request) {
       }
     });
   } catch (error: any) {
-    return new Response(error.message, { status: 500 });
+    console.error('API error:', error); return new Response('Internal server error', { status: 500 });
   }
 }

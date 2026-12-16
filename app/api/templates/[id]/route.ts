@@ -1,10 +1,13 @@
 import { NextResponse } from 'next/server';
+import { serverError } from '@/lib/validate';
+import { requireAccess } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 
 export async function DELETE(
   req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const denied = await requireAccess(req); if (denied) return denied;
   try {
     const { id } = await params;
     
@@ -15,6 +18,6 @@ export async function DELETE(
     return NextResponse.json({ success: true });
   } catch (error: any) {
     console.error('Error deleting template:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return serverError('API error:', error);
   }
 }

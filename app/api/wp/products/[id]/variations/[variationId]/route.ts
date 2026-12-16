@@ -1,10 +1,13 @@
 import { NextResponse } from 'next/server';
+import { serverError } from '@/lib/validate';
+import { requireAccess } from '@/lib/auth';
 import { WooCommerceClient } from '@/lib/woocommerce';
 
 export async function DELETE(
   request: Request,
   { params }: { params: Promise<{ id: string; variationId: string }> }
 ) {
+  const denied = await requireAccess(request); if (denied) return denied;
   let resolvedParams;
   try {
     resolvedParams = await params;
@@ -21,6 +24,6 @@ export async function DELETE(
     return NextResponse.json({ success: true, result });
   } catch (error: any) {
     console.error(`Failed to delete variation ${resolvedParams?.variationId || 'unknown'} for product ${resolvedParams?.id || 'unknown'}:`, error);
-    return NextResponse.json({ error: error.message || 'Failed to delete variation' }, { status: 500 });
+    return serverError('API error:', error);
   }
 }

@@ -1,8 +1,11 @@
 import { NextResponse } from 'next/server';
+import { serverError, parseJsonSafe } from '@/lib/validate';
+import { requireAccess } from '@/lib/auth';
 import { WooCommerceClient } from '@/lib/woocommerce';
 import { prisma } from '@/lib/prisma';
 
 export async function POST(req: Request) {
+  const denied = await requireAccess(req); if (denied) return denied;
   try {
     const body = await req.json();
     const { wpProductId, quantity } = body; // { wpProductId: 101, quantity: 1 }
@@ -55,7 +58,7 @@ export async function POST(req: Request) {
     if (recipeRecord) {
       // METHOD A: Recipe Link (Composite Bouquet)
       saleMethod = 'RECIPE';
-      const ingredients = JSON.parse(recipeRecord.recipe); // [{"productId": "...", "quantity": 10}]
+      const ingredients = parseJsonSafe<any[]>(recipeRecord.recipe, []); // [{"productId": "...", "quantity": 10}]
 
       // We will perform updates in a transaction
       await prisma.$transaction(async (tx) => {
@@ -66,7 +69,7 @@ export async function POST(req: Request) {
 
           if (!warehouseProduct) continue;
 
-          const deductionQty = ing.quantity * qty;
+          const deductionQty = Math.min(Math.max(0, Number(ing.quantity) || 0) * qty, Math.max(0, warehouseProduct.quantity));
           const updated = await tx.product.update({
             where: { id: ing.productId },
             data: {
@@ -126,7 +129,7 @@ export async function POST(req: Request) {
             where: { id: matchedWarehouseProduct.id },
             data: {
               quantity: {
-                decrement: qty
+                decrement: Math.min(qty, Math.max(0, matchedWarehouseProduct.quantity))
               }
             }
           });
@@ -191,6 +194,6 @@ export async function POST(req: Request) {
     });
   } catch (error: any) {
     console.error('Error simulating WP sale:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return serverError('API error:', error);
   }
 }

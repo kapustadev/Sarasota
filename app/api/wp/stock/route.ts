@@ -1,10 +1,13 @@
 export const dynamic = 'force-dynamic';
 
 import { NextResponse } from 'next/server';
+import { serverError } from '@/lib/validate';
+import { requireAccess } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 
 // Helper to get real available stock
-export async function GET() {
+export async function GET(req: Request) {
+  const denied = await requireAccess(req); if (denied) return denied;
   try {
     const products = await prisma.product.findMany({});
     
@@ -18,6 +21,6 @@ export async function GET() {
 
     return NextResponse.json(stockInfo);
   } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return serverError('API error:', error);
   }
 }

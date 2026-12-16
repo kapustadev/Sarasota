@@ -53,28 +53,54 @@ export function wooConfigured() {
   return Boolean(c.url && c.key && c.secret);
 }
 
-// Helper to make authenticated requests
-async function wcFetch(path: string, options: RequestInit = {}) {
+// --- Resilience: the WordPress DB has fallen over under panel load
+// (500 wp_die "Error establishing a database connection"). So: retries with
+// backoff on transient 5xx/429, a circuit breaker that stops hammering the
+// API for a cooldown after failures, and friendly errors without raw JSON.
+export class WooUnavailableError extends Error {
+  constructor() { super('WooCommerce временно недоступен, попробуйте через минуту'); this.name='WooUnavailableError'; }
+}
+let breakerUntil = 0;
+let consecutiveFailures = 0;
+const sleep = (ms:number)=>new Promise(r=>setTimeout(r,ms));
+
+async function wcFetch(path: string, options: RequestInit = {}, attempt = 0): Promise<any> {
   const { url: baseUrl, key: ck, secret: cs } = wooConfig();
-  if (!baseUrl || !ck || !cs) {
-    throw new Error('WooCommerce is not configured: set WOOCOMMERCE_URL, WOOCOMMERCE_CONSUMER_KEY and WOOCOMMERCE_CONSUMER_SECRET');
-  }
-
+  if (!baseUrl || !ck || !cs) throw new WooUnavailableError();
+  if (Date.now() < breakerUntil) throw new WooUnavailableError();
   const url = `${baseUrl.replace(/\/$/, '')}/wp-json/wc/v3/${path}`;
-  const authHeader = `Basic ${Buffer.from(`${ck}:${cs}`).toString('base64')}`;
-
-  const headers = {
-    'Authorization': authHeader,
-    'Content-Type': 'application/json',
-    ...(options.headers || {})
-  };
-
-  const response = await fetch(url, { ...options, headers });
-  if (!response.ok) {
-    const errText = await response.text();
-    throw new Error(`WooCommerce API Error (${response.status}): ${errText}`);
+  const headers = { 'Authorization': `Basic ${Buffer.from(`${ck}:${cs}`).toString('base64')}`,
+    'Content-Type': 'application/json', ...(options.headers || {}) };
+  let response: Response;
+  try {
+    response = await fetch(url, { ...options, headers, signal: AbortSignal.timeout(20000) });
+  } catch (e) {
+    if (attempt < 2) { await sleep(600 * 2 ** attempt); return wcFetch(path, options, attempt + 1); }
+    consecutiveFailures++; if (consecutiveFailures >= 3) breakerUntil = Date.now() + 60000;
+    throw new WooUnavailableError();
   }
+  if (!response.ok) {
+    const transient = [429,500,502,503,504].includes(response.status);
+    // Only retry reads; never replay a write that may have landed.
+    const isRead = !options.method || options.method === 'GET';
+    if (transient && isRead && attempt < 2) { await sleep(600 * 2 ** attempt); return wcFetch(path, options, attempt + 1); }
+    if (transient) { consecutiveFailures++; if (consecutiveFailures >= 3) breakerUntil = Date.now() + 60000; throw new WooUnavailableError(); }
+    const errText = await response.text().catch(()=>'');
+    console.error(`WooCommerce API ${response.status}:`, errText.slice(0,300));
+    throw new Error(`WooCommerce API Error (${response.status})`);
+  }
+  consecutiveFailures = 0;
   return response.json();
+}
+
+// Products cache: 120s fresh, stale served on Woo failure instead of an error.
+let productsCache: { at:number; data:WcProduct[] } | null = null;
+const PRODUCTS_TTL_MS = 120000;
+export function invalidateProductsCache(){ productsCache = null; }
+async function mapLimit<T>(items:T[], limit:number, fn:(item:T)=>Promise<void>){
+  let i=0; await Promise.all(Array.from({length:Math.min(limit,items.length)}, async()=>{
+    while(i<items.length){ const item=items[i++]; await fn(item); }
+  }));
 }
 
 // Map WooCommerce metadata to barcode
@@ -134,49 +160,34 @@ function formatWcProduct(p: any): WcProduct {
 
 export class WooCommerceClient {
   static async getProductVariations(productId: number): Promise<any[]> {
-    return wcFetch(`products/${productId}/variations?per_page=100`);
+    return wcFetch(`products/${productId}/variations?per_page=100&_fields=id,sku,price,regular_price,sale_price,description,manage_stock,stock_quantity,permalink,attributes,images,meta_data`);
   }
 
   static async getProducts(): Promise<WcProduct[]> {
-    const rawProducts: any[] = [];
-    let page = 1;
-    let keepFetching = true;
-
-    // Fetch all products across all pages (crucial for loading 260+ products)
-    while (keepFetching) {
-      const data = await wcFetch(`products?per_page=100&page=${page}`);
-      if (data && Array.isArray(data) && data.length > 0) {
+    if (productsCache && Date.now() - productsCache.at < PRODUCTS_TTL_MS) return productsCache.data;
+    try {
+      const fields = 'id,name,type,sku,price,regular_price,sale_price,description,short_description,status,manage_stock,stock_quantity,permalink,categories,images,meta_data';
+      const rawProducts: any[] = [];
+      for (let page = 1; page <= 20; page++) {
+        const data = await wcFetch(`products?per_page=100&page=${page}&_fields=${fields}`);
+        if (!Array.isArray(data) || data.length === 0) break;
         rawProducts.push(...data);
-        if (data.length < 100) {
-          keepFetching = false;
-        } else {
-          page++;
-        }
-      } else {
-        keepFetching = false;
+        if (data.length < 100) break;
       }
+      const allProducts: WcProduct[] = rawProducts.map(formatWcProduct);
+      const variable = allProducts.filter(p => p.type === 'variable');
+      await mapLimit(variable, 4, async (prod) => {
+        try {
+          const varsData = await this.getProductVariations(prod.id);
+          prod.variations = Array.isArray(varsData) ? varsData.map(v => formatWcVariation(v, prod.name, prod.id)) : [];
+        } catch { prod.variations = []; }
+      });
+      productsCache = { at: Date.now(), data: allProducts };
+      return allProducts;
+    } catch (e) {
+      if (productsCache) return productsCache.data; // stale beats an error screen
+      throw e;
     }
-
-    const allProducts: WcProduct[] = rawProducts.map(formatWcProduct);
-
-    // Parallel fetch variations for variable products
-    await Promise.all(
-      allProducts.map(async (prod) => {
-        if (prod.type === 'variable') {
-          try {
-            const varsData = await this.getProductVariations(prod.id);
-            if (Array.isArray(varsData)) {
-              prod.variations = varsData.map(v => formatWcVariation(v, prod.name, prod.id));
-            }
-          } catch (e) {
-            console.error(`Error loading variations for product ${prod.id}:`, e);
-            prod.variations = [];
-          }
-        }
-      })
-    );
-
-    return allProducts;
   }
 
   static async getProduct(id: number): Promise<WcProduct | null> {
@@ -214,12 +225,14 @@ export class WooCommerceClient {
   }
 
   static async deleteCategory(id: number): Promise<any> {
+    invalidateProductsCache();
     return wcFetch(`products/categories/${id}?force=true`, {
       method: 'DELETE'
     });
   }
 
   static async updateProduct(id: number, data: Partial<WcProduct>): Promise<WcProduct> {
+    invalidateProductsCache();
     const payload: any = {};
 
     if (data.name !== undefined) payload.name = data.name;
@@ -259,6 +272,7 @@ export class WooCommerceClient {
   }
 
   static async deleteProduct(id: number, force: boolean = true): Promise<any> {
+    invalidateProductsCache();
     return wcFetch(`products/${id}?force=${force}`, {
       method: 'DELETE'
     });
@@ -308,6 +322,7 @@ export class WooCommerceClient {
   }
 
   static async createVariation(parentId: number, data: any): Promise<any> {
+    invalidateProductsCache();
     return wcFetch(`products/${parentId}/variations`, {
       method: 'POST',
       body: JSON.stringify(data)
@@ -315,6 +330,7 @@ export class WooCommerceClient {
   }
 
   static async updateVariation(parentId: number, variationId: number, data: any): Promise<WcProductVariation> {
+    invalidateProductsCache();
     const payload: any = {};
 
     if (data.sku !== undefined) payload.sku = data.sku;
@@ -347,16 +363,31 @@ export class WooCommerceClient {
   }
 
   static async deleteVariation(parentId: number, variationId: number, force: boolean = true): Promise<any> {
+    invalidateProductsCache();
     return wcFetch(`products/${parentId}/variations/${variationId}?force=${force}`, {
       method: 'DELETE'
     });
   }
 
   static async getOrders(): Promise<any[]> {
-    return wcFetch('orders?status=processing,completed,pending,on-hold&per_page=50');
+    const all: any[] = [];
+    for (let page = 1; page <= 20; page++) {
+      const data = await wcFetch(`orders?status=processing,completed&per_page=100&page=${page}&orderby=date&order=desc&_fields=id,status,total,date_created,line_items`);
+      if (!Array.isArray(data) || data.length === 0) break;
+      all.push(...data);
+      if (data.length < 100) break;
+    }
+    return all;
   }
 
   static async getActiveOrders(): Promise<any[]> {
-    return wcFetch('orders?status=processing,pending,on-hold&per_page=50');
+    const all: any[] = [];
+    for (let page = 1; page <= 10; page++) {
+      const data = await wcFetch(`orders?status=processing,pending,on-hold&per_page=100&page=${page}&orderby=date&order=desc`);
+      if (!Array.isArray(data) || data.length === 0) break;
+      all.push(...data);
+      if (data.length < 100) break;
+    }
+    return all;
   }
 }

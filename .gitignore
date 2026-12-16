@@ -43,3 +43,9 @@ next-env.d.ts
 /lib/generated/prisma
 
 !.env.example
+
+# local databases (may contain secrets)
+prisma/*.db
+prisma/*.db-*
+*.db
+*.db-*

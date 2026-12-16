@@ -1,22 +1,29 @@
 export const dynamic = 'force-dynamic';
 
 import { NextResponse } from 'next/server';
+import { requireAccess, getAuthUser } from '@/lib/auth';
+import { canSeeCost } from '@/lib/permissions';
+import { num, readJson, badRequest, serverError } from '@/lib/validate';
 import { prisma } from '@/lib/prisma';
 
-export async function GET() {
+export async function GET(req: Request) {
+  const denied = await requireAccess(req); if (denied) return denied;
   try {
     const products = await prisma.product.findMany({
       orderBy: { name: 'asc' }
     });
-    return NextResponse.json(products);
+    const user = await getAuthUser(req);
+    const visible = user && canSeeCost(user.role) ? products : products.map(({ costPrice, ...rest }) => rest);
+    return NextResponse.json(visible);
   } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return serverError('API error:', error);
   }
 }
 
 export async function POST(req: Request) {
+  const denied = await requireAccess(req); if (denied) return denied;
   try {
-    const body = await req.json();
+    const body = await readJson(req); if (!body) return badRequest('Invalid JSON');
     
     // Auto-generate SKU as simple sequential numbering (1, 2, 3...) if missing
     let skuToSave = body.sku;
@@ -34,6 +41,10 @@ export async function POST(req: Request) {
       skuToSave = String(maxSkuNum + 1);
     }
 
+    if (!body.name || !body.category || !body.unit) return badRequest('Missing required fields');
+    for (const f of ['quantity','minStock','costPrice','retailPrice']) {
+      if (body[f] !== undefined && body[f] !== '' && num(body[f]) === null) return badRequest(`Invalid ${f}`);
+    }
     const product = await prisma.product.create({
       data: {
         sku: skuToSave,
@@ -42,16 +53,16 @@ export async function POST(req: Request) {
         category: body.category,
         unit: body.unit,
         unitEn: body.unitEn || '',
-        quantity: parseFloat(body.quantity) || 0,
-        minStock: parseFloat(body.minStock) || 0,
-        costPrice: parseFloat(body.costPrice) || 0,
-        retailPrice: parseFloat(body.retailPrice) || 0,
+        quantity: num(body.quantity) ?? 0,
+        minStock: num(body.minStock) ?? 0,
+        costPrice: num(body.costPrice) ?? 0,
+        retailPrice: num(body.retailPrice) ?? 0,
         supplier: body.supplier || null,
         reserved: 0
       }
     });
     return NextResponse.json(product);
   } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return serverError('API error:', error);
   }
 }

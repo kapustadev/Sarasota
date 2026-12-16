@@ -1,15 +1,19 @@
 import { NextResponse } from 'next/server';
+import { getSessionFromRequest } from '@/lib/session';
+import { serverError, parseJsonSafe } from '@/lib/validate';
+import { requireAccess } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 
 export async function PUT(
   req: Request,
   props: { params: Promise<{ id: string }> }
 ) {
+  const denied = await requireAccess(req); if (denied) return denied;
   try {
     const params = await props.params;
     const { id } = params;
     const body = await req.json();
-    const { supplier, invoiceNumber, items, userId } = body;
+    const { supplier, invoiceNumber, items } = body;
 
     if (!id) {
       return NextResponse.json({ error: 'ID закупки обязателен' }, { status: 400 });
@@ -33,7 +37,7 @@ export async function PUT(
     // 2. Parse old items
     let oldPayload: any = {};
     try {
-      oldPayload = JSON.parse(oldTransaction.items);
+      oldPayload = parseJsonSafe(oldTransaction.items, {});
     } catch (e) {
       oldPayload = { items: [] };
     }
@@ -157,7 +161,7 @@ export async function PUT(
               where: { id: prod.id },
               data: {
                 quantity: {
-                  decrement: oldData.quantity
+                  decrement: Math.min(Math.max(0, oldData.quantity || 0), Math.max(0, prod.quantity))
                 }
               }
             });
@@ -177,7 +181,7 @@ export async function PUT(
         data: {
           items: JSON.stringify(transactionPayload),
           totalAmount: newTotalCost,
-          userId: userId || 'SYSTEM'
+          userId: getSessionFromRequest(req)?.uid || 'SYSTEM'
         }
       });
 
@@ -186,7 +190,7 @@ export async function PUT(
         data: {
           action: 'EDIT_PURCHASE',
           details: `Редактирование накладной #${invoiceNumber || 'б/н'} поставщика "${supplier}" (ID: ${id}). Новая сумма: $${newTotalCost.toFixed(2)}. Откорректировано ${newProcessedItems.length} поз.`,
-          userId: userId || 'SYSTEM'
+          userId: getSessionFromRequest(req)?.uid || 'SYSTEM'
         }
       });
 
@@ -196,7 +200,7 @@ export async function PUT(
     return NextResponse.json({ success: true, transaction: result });
   } catch (error: any) {
     console.error('Error updating purchase:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return serverError('API error:', error);
   }
 }
 
@@ -204,12 +208,13 @@ export async function DELETE(
   req: Request,
   props: { params: Promise<{ id: string }> }
 ) {
+  const denied = await requireAccess(req); if (denied) return denied;
   try {
     const params = await props.params;
     const { id } = params;
 
     const { searchParams } = new URL(req.url);
-    const userId = searchParams.get('userId') || 'SYSTEM';
+    const userId = getSessionFromRequest(req)?.uid || 'SYSTEM';
 
     if (!id) {
       return NextResponse.json({ error: 'ID закупки обязателен' }, { status: 400 });
@@ -227,7 +232,7 @@ export async function DELETE(
     // 2. Parse items
     let oldPayload: any = {};
     try {
-      oldPayload = JSON.parse(oldTransaction.items);
+      oldPayload = parseJsonSafe(oldTransaction.items, {});
     } catch (e) {
       oldPayload = { items: [] };
     }
@@ -254,7 +259,7 @@ export async function DELETE(
             where: { id: prod.id },
             data: {
               quantity: {
-                decrement: qty
+                decrement: Math.min(Math.max(0, qty), Math.max(0, prod.quantity))
               }
             }
           });
@@ -271,7 +276,7 @@ export async function DELETE(
         data: {
           action: 'DELETE_PURCHASE',
           details: `Удаление закупки от поставщика "${oldPayload.supplier || 'Неизвестный'}" (Накладная: ${oldPayload.invoiceNumber || 'б/н'}) на сумму $${oldTransaction.totalAmount.toFixed(2)}. Остатки товаров скорректированы (уменьшены).`,
-          userId: userId
+          userId: getSessionFromRequest(req)?.uid || 'SYSTEM'
         }
       });
     });
@@ -279,7 +284,7 @@ export async function DELETE(
     return NextResponse.json({ success: true });
   } catch (error: any) {
     console.error('Error deleting purchase:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return serverError('API error:', error);
   }
 }
 

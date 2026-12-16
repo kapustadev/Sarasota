@@ -1,10 +1,13 @@
 import { NextResponse } from 'next/server';
+import { serverError } from '@/lib/validate';
+import { requireAccess } from '@/lib/auth';
 import { requireOwner } from '@/lib/require-owner';
 import { prisma } from '@/lib/prisma';
 
 export async function POST(req: Request) {
-  const denied = requireOwner(req);
-  if (denied) return denied;
+  const denied = await requireAccess(req); if (denied) return denied;
+  const ownerDenied = requireOwner(req);
+  if (ownerDenied) return ownerDenied;
   try {
     // Run database transactions to completely cleanse test logs
     await prisma.$transaction([
@@ -36,6 +39,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ success: true, message: 'Database reset successfully' });
   } catch (error: any) {
     console.error('Error during hard reset:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return serverError('API error:', error);
   }
 }

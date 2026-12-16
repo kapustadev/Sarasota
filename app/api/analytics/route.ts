@@ -1,9 +1,13 @@
 export const dynamic = 'force-dynamic';
 
 import { NextResponse } from 'next/server';
+import { serverError, parseJsonSafe } from '@/lib/validate';
+import { shopDayStart, shopDayEnd } from '@/lib/timezone';
+import { requireAccess } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 
 export async function GET(req: Request) {
+  const denied = await requireAccess(req); if (denied) return denied;
   try {
     const { searchParams } = new URL(req.url);
     const range = searchParams.get('range') || 'month';
@@ -15,26 +19,22 @@ export async function GET(req: Request) {
     const filterCategory = searchParams.get('category') || 'ALL';
     const filterSupplier = searchParams.get('supplier') || 'ALL';
 
-    const now = new Date();
-    let startDate = new Date();
-    let endDate = new Date();
-
+    // Day boundaries in the shop timezone (America/New_York), not server TZ.
+    let startDate: Date;
+    let endDate: Date;
     if (startParam && endParam) {
-      startDate = new Date(startParam);
-      endDate = new Date(endParam);
-      endDate.setHours(23, 59, 59, 999);
+      startDate = shopDayStart(startParam);
+      endDate = shopDayEnd(endParam);
+    } else if (range === 'today') {
+      startDate = shopDayStart(); endDate = shopDayEnd();
+    } else if (range === 'week') {
+      endDate = shopDayEnd(); startDate = new Date(shopDayStart().getTime() - 7 * 86400000);
+    } else if (range === 'month') {
+      endDate = shopDayEnd(); startDate = new Date(shopDayStart().getTime() - 30 * 86400000);
+    } else if (range === 'year') {
+      endDate = shopDayEnd(); startDate = new Date(shopDayStart().getTime() - 365 * 86400000);
     } else {
-      if (range === 'today') {
-        startDate.setHours(0, 0, 0, 0);
-      } else if (range === 'week') {
-        startDate.setDate(now.getDate() - 7);
-      } else if (range === 'month') {
-        startDate.setMonth(now.getMonth() - 1);
-      } else if (range === 'year') {
-        startDate.setFullYear(now.getFullYear() - 1);
-      } else {
-        startDate = new Date(0); // All time
-      }
+      startDate = new Date(0); endDate = shopDayEnd();
     }
 
     // 0. Fetch Purchases to build Product-to-Supplier Mapping
@@ -45,7 +45,7 @@ export async function GET(req: Request) {
     const productSupplierMap = new Map<string, string>();
     purchases.forEach(p => {
       try {
-        const payload = JSON.parse(p.items);
+        const payload = parseJsonSafe<any>(p.items, {});
         const supplierName = payload.supplier;
         if (payload.items && Array.isArray(payload.items)) {
           payload.items.forEach((item: any) => {
@@ -105,10 +105,10 @@ export async function GET(req: Request) {
 
     const processOnlineSale = (itemsJson: string, price: number) => {
       try {
-        const items = JSON.parse(itemsJson);
+        const items = parseJsonSafe<any[]>(itemsJson, []);
         
         // Filter items based on products / category / supplier
-        const matchingItems = items.filter((item: any) => {
+        const matchingItems = (Array.isArray(items) ? items : []).filter((item: any) => Number.isFinite(Number(item?.quantity))).filter((item: any) => {
           const product = productMap.get(item.id);
           if (!product) return false;
           
@@ -174,10 +174,10 @@ export async function GET(req: Request) {
 
     const processPhysicalSale = (itemsJson: string, price: number) => {
       try {
-        const items = JSON.parse(itemsJson);
+        const items = parseJsonSafe<any[]>(itemsJson, []);
         
         // Filter items
-        const matchingItems = items.filter((item: any) => {
+        const matchingItems = (Array.isArray(items) ? items : []).filter((item: any) => Number.isFinite(Number(item?.quantity))).filter((item: any) => {
           const product = productMap.get(item.id);
           if (!product) return false;
           
@@ -244,7 +244,7 @@ export async function GET(req: Request) {
     const onlineSalesDetails: any[] = [];
 
     transactions.forEach(t => {
-      processOnlineSale(t.items, t.totalAmount);
+      processOnlineSale(t.items, Number.isFinite(t.totalAmount) ? t.totalAmount : 0);
       
       if (['WP_AUTO_SYNC', 'WP_ORDER_WEBHOOK', 'WP_SALE'].includes(t.type)) {
         const matchingLogIndex = wpLogs.findIndex(l => 
@@ -350,7 +350,7 @@ export async function GET(req: Request) {
     defectShowcase.forEach(item => {
       let itemCost = 0;
       try {
-        const comps = JSON.parse(item.components || '[]');
+        const comps = parseJsonSafe<any[]>(item.components, []);
         comps.forEach((c: any) => {
           const prod = allProducts.find(p => p.id === c.id);
           if (prod) {
@@ -436,6 +436,6 @@ export async function GET(req: Request) {
     });
   } catch (error: any) {
     console.error('Error generating detailed analytics:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return serverError('API error:', error);
   }
 }

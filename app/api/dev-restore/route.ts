@@ -1,11 +1,14 @@
 import { NextResponse } from 'next/server';
+import { serverError } from '@/lib/validate';
+import { requireAccess } from '@/lib/auth';
 import { requireOwner } from '@/lib/require-owner';
 import fs from 'fs';
 import path from 'path';
 
 export async function POST(req: Request) {
-  const denied = requireOwner(req);
-  if (denied) return denied;
+  const denied = await requireAccess(req); if (denied) return denied;
+  const ownerDenied = requireOwner(req);
+  if (ownerDenied) return ownerDenied;
   try {
     const dbPath = path.join(process.cwd(), 'prisma', 'dev.db');
     const dailyBackupPath = path.join(process.cwd(), 'prisma', 'dev.db.daily');
@@ -32,6 +35,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ success: true, message: 'Database successfully restored from daily backup' });
   } catch (error: any) {
     console.error('Error during database restore:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return serverError('API error:', error);
   }
 }

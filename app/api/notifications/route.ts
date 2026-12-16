@@ -1,9 +1,12 @@
 export const dynamic = 'force-dynamic';
 
 import { NextResponse } from 'next/server';
+import { serverError, parseJsonSafe } from '@/lib/validate';
+import { requireAccess } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 
-export async function GET() {
+export async function GET(req: Request) {
+  const denied = await requireAccess(req); if (denied) return denied;
   try {
     const fortyEightHoursAgo = new Date(Date.now() - 48 * 60 * 60 * 1000);
 
@@ -48,7 +51,7 @@ export async function GET() {
     transactions.forEach(t => {
       let parsedData: any = {};
       try {
-        parsedData = JSON.parse(t.items);
+        parsedData = parseJsonSafe(t.items, []);
       } catch (e) {
         parsedData = {};
       }
@@ -225,6 +228,6 @@ export async function GET() {
     return NextResponse.json(combinedNotifications);
   } catch (error: any) {
     console.error('Error fetching notifications:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return serverError('API error:', error);
   }
 }

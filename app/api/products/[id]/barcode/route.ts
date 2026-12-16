@@ -1,4 +1,6 @@
 import { NextResponse } from 'next/server';
+import { serverError } from '@/lib/validate';
+import { requireAccess } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 
 /**
@@ -29,6 +31,7 @@ function generateUpcA(): string {
 }
 
 export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
+  const denied = await requireAccess(req); if (denied) return denied;
   try {
     const params = await props.params;
     const { id } = params;
@@ -85,6 +88,6 @@ export async function POST(req: Request, props: { params: Promise<{ id: string }
 
     return NextResponse.json(updatedProduct);
   } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return serverError('API error:', error);
   }
 }

@@ -1,9 +1,12 @@
 export const dynamic = 'force-dynamic';
 
 import { NextResponse } from 'next/server';
+import { serverError } from '@/lib/validate';
+import { requireAccess } from '@/lib/auth';
 import { WooCommerceClient } from '@/lib/woocommerce';
 
-export async function GET() {
+export async function GET(req: Request) {
+  const denied = await requireAccess(req); if (denied) return denied;
   try {
     const categories = await WooCommerceClient.getCategories();
 
@@ -37,11 +40,12 @@ export async function GET() {
     return NextResponse.json(sorted);
   } catch (error: any) {
     console.error('Error fetching categories from WC:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return serverError('API error:', error);
   }
 }
 
 export async function POST(req: Request) {
+  const denied = await requireAccess(req); if (denied) return denied;
   try {
     const { name, parent } = await req.json();
     if (!name) {
@@ -51,6 +55,6 @@ export async function POST(req: Request) {
     return NextResponse.json(category);
   } catch (error: any) {
     console.error('Error creating category in WC:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return serverError('API error:', error);
   }
 }

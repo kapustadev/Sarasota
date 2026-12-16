@@ -1,10 +1,14 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { getSessionFromRequest } from '@/lib/session';
+import { getSessionFromRequest, SESSION_COOKIE, createSessionToken, sessionCookieOptions } from '@/lib/session';
+import { hashPassword } from '@/lib/password';
+import { readJson, serverError } from '@/lib/validate';
 
 export async function POST(req: Request) {
   try {
-    const { userId, newUsername, newPassword } = await req.json();
+    const body = await readJson(req);
+    if (!body) return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 });
+    const { userId, newUsername, newPassword } = body;
 
     const session = getSessionFromRequest(req);
     if (!session) {
@@ -45,16 +49,21 @@ export async function POST(req: Request) {
       where: { id: userId },
       data: {
         username: usernameClean,
-        password: passwordClean
+        password: await hashPassword(passwordClean),
+        tokenVersion: { increment: 1 }
       }
     });
 
     // Exclude password from response
-    const { password: _, ...userSafe } = updated;
-
-    return NextResponse.json({ success: true, user: userSafe });
+    const { password: _, tokenVersion, ...userSafe } = updated;
+    const res = NextResponse.json({ success: true, user: userSafe });
+    // Own session survives with the new tokenVersion; all other sessions are revoked.
+    if (userId === session.uid) {
+      res.cookies.set(SESSION_COOKIE, createSessionToken(updated.id, updated.role, updated.tokenVersion), sessionCookieOptions());
+    }
+    return res;
   } catch (error: any) {
     console.error('Error updating user:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return serverError('Error updating user:', error);
   }
 }

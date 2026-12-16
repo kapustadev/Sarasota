@@ -1,8 +1,11 @@
 import { NextResponse } from 'next/server';
+import { serverError, parseJsonSafe } from '@/lib/validate';
+import { requireAccess } from '@/lib/auth';
 import { WooCommerceClient } from '@/lib/woocommerce';
 import { prisma } from '@/lib/prisma';
 
 export async function PUT(req: Request, props: { params: Promise<{ id: string }> }) {
+  const denied = await requireAccess(req); if (denied) return denied;
   try {
     const params = await props.params;
     const id = parseInt(params.id);
@@ -98,17 +101,18 @@ export async function PUT(req: Request, props: { params: Promise<{ id: string }>
 
     return NextResponse.json({
       ...updatedWcProd,
-      recipe: recipeRecord ? JSON.parse(recipeRecord.recipe) : [],
+      recipe: recipeRecord ? parseJsonSafe(recipeRecord.recipe, []) : [],
       supplier: recipeRecord?.supplier || null,
       isLinked: !!recipeRecord || recipe?.length > 0
     });
   } catch (error: any) {
     console.error('Error updating WP product:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return serverError('API error:', error);
   }
 }
 
 export async function DELETE(req: Request, props: { params: Promise<{ id: string }> }) {
+  const denied = await requireAccess(req); if (denied) return denied;
   try {
     const params = await props.params;
     const id = parseInt(params.id);
@@ -131,6 +135,6 @@ export async function DELETE(req: Request, props: { params: Promise<{ id: string
     return NextResponse.json({ success: true, message: 'Товар успешно удален' });
   } catch (error: any) {
     console.error('Error deleting WP product:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return serverError('API error:', error);
   }
 }

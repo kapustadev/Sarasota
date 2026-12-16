@@ -1,5 +1,9 @@
 const { PrismaClient } = require('@prisma/client');
 const prisma = new PrismaClient();
+const crypto = require('crypto');
+function hashPassword(pw){const salt=crypto.randomBytes(16);const h=crypto.scryptSync(pw,salt,64,{N:16384,r:8,p:1});return ['scrypt',16384,8,1,salt.toString('base64url'),h.toString('base64url')].join('$');}
+function requiredEnv(name){const v=process.env[name];if(!v)throw new Error(name+' must be set');return v;}
+
 
 async function main() {
   const products = [
@@ -33,30 +37,30 @@ async function main() {
   await Promise.all([
       prisma.user.upsert({
         where: { username: 'owner' },
-        update: { password: '123' },
+        update: { password: hashPassword(requiredEnv('SEED_USER_PASSWORD')) },
         create: {
           username: 'owner',
-          password: '123',
+          password: hashPassword(requiredEnv('SEED_USER_PASSWORD')),
           role: 'OWNER',
           name: 'Директор'
         }
       }),
       prisma.user.upsert({
         where: { username: 'accountant' },
-        update: { password: '123' },
+        update: { password: hashPassword(requiredEnv('SEED_USER_PASSWORD')) },
         create: {
           username: 'accountant',
-          password: '123',
+          password: hashPassword(requiredEnv('SEED_USER_PASSWORD')),
           role: 'ACCOUNTANT',
           name: 'Бухгалтер'
         }
       }),
       prisma.user.upsert({
         where: { username: 'worker' },
-        update: { password: '123' },
+        update: { password: hashPassword(requiredEnv('SEED_USER_PASSWORD')) },
         create: {
           username: 'worker',
-          password: '123',
+          password: hashPassword(requiredEnv('SEED_USER_PASSWORD')),
           role: 'EMPLOYEE',
           name: 'Флорист'
         }

@@ -1,7 +1,10 @@
 import { NextResponse } from 'next/server';
+import { serverError, parseJsonSafe } from '@/lib/validate';
+import { requireAccess } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 
 export async function PUT(req: Request, props: { params: Promise<{ id: string }> }) {
+  const denied = await requireAccess(req); if (denied) return denied;
   try {
     const params = await props.params;
     const { id } = params;
@@ -16,7 +19,7 @@ export async function PUT(req: Request, props: { params: Promise<{ id: string }>
 
     let payload: any = {};
     try {
-      payload = JSON.parse(transaction.items);
+      payload = parseJsonSafe(transaction.items, {});
     } catch (e) {
       return NextResponse.json({ error: 'Неверный формат данных закупки' }, { status: 400 });
     }
@@ -72,6 +75,6 @@ export async function PUT(req: Request, props: { params: Promise<{ id: string }>
     return NextResponse.json({ success: true });
   } catch (error: any) {
     console.error('Error updating purchase status:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return serverError('API error:', error);
   }
 }

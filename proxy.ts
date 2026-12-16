@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { SESSION_COOKIE, verifySessionToken } from './lib/session';
+import { canAccess } from './lib/permissions';
 
 // API routes that must stay reachable without a panel session.
 // - /api/login, /api/logout: auth itself
@@ -15,6 +16,10 @@ export function proxy(request: NextRequest) {
   const session = verifySessionToken(request.cookies.get(SESSION_COOKIE)?.value);
   if (!session) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+  // First gate by token role; routes re-check the authoritative DB role.
+  if (!canAccess(session.role, request.method, normalized)) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
   return NextResponse.next();
 }

@@ -1,6 +1,9 @@
 export const dynamic = 'force-dynamic';
 
 import { NextResponse } from 'next/server';
+import { getSessionFromRequest } from '@/lib/session';
+import { serverError, parseJsonSafe } from '@/lib/validate';
+import { requireAccess } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 
 export interface SupplierProfile {
@@ -47,7 +50,8 @@ const DEFAULT_SUPPLIERS: SupplierProfile[] = [
   }
 ];
 
-export async function GET() {
+export async function GET(req: Request) {
+  const denied = await requireAccess(req); if (denied) return denied;
   try {
     const config = await prisma.wpConfig.findUnique({
       where: { key: 'suppliers_profiles' }
@@ -56,7 +60,7 @@ export async function GET() {
     let suppliers: SupplierProfile[] = [];
     if (config) {
       try {
-        suppliers = JSON.parse(config.value);
+        suppliers = parseJsonSafe(config.value, []);
       } catch (e) {
         suppliers = [];
       }
@@ -78,7 +82,7 @@ export async function GET() {
 
     const historicalNames = transactions.map(t => {
       try {
-        const parsed = JSON.parse(t.items);
+        const parsed = parseJsonSafe<any>(t.items, {});
         return parsed.supplier?.trim();
       } catch (e) {
         return null;
@@ -89,7 +93,7 @@ export async function GET() {
 
     // For any historical supplier not in the profiles, auto-generate a profile stub
     let updatedNeeded = false;
-    uniqueHistoricalNames.forEach(name => {
+    uniqueHistoricalNames.forEach((name: string) => {
       if (!suppliers.some(s => s.name.toLowerCase() === name.toLowerCase())) {
         suppliers.push({
           id: Math.random().toString(36).substr(2, 9),
@@ -117,14 +121,15 @@ export async function GET() {
     return NextResponse.json(suppliers);
   } catch (error: any) {
     console.error('Error fetching suppliers profiles:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return serverError('API error:', error);
   }
 }
 
 export async function POST(req: Request) {
+  const denied = await requireAccess(req); if (denied) return denied;
   try {
     const body = await req.json();
-    const { name, country, legalAddress, taxId, phone, email, notes, userId } = body;
+    const { name, country, legalAddress, taxId, phone, email, notes } = body;
 
     if (!name || !name.trim()) {
       return NextResponse.json({ error: 'Название поставщика обязательно' }, { status: 400 });
@@ -140,7 +145,7 @@ export async function POST(req: Request) {
     let suppliers: SupplierProfile[] = [];
     if (config) {
       try {
-        suppliers = JSON.parse(config.value);
+        suppliers = parseJsonSafe(config.value, []);
       } catch (e) {
         suppliers = [];
       }
@@ -178,21 +183,22 @@ export async function POST(req: Request) {
       data: {
         action: 'ADD_SUPPLIER',
         details: `Зарегистрирован новый поставщик: "${trimmedName}" (${newProfile.country}, Код: ${newProfile.taxId})`,
-        userId: userId || 'SYSTEM'
+        userId: getSessionFromRequest(req)?.uid || 'SYSTEM'
       }
     });
 
     return NextResponse.json({ success: true, suppliers });
   } catch (error: any) {
     console.error('Error adding supplier profile:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return serverError('API error:', error);
   }
 }
 
 export async function PUT(req: Request) {
+  const denied = await requireAccess(req); if (denied) return denied;
   try {
     const body = await req.json();
-    const { id, name, country, legalAddress, taxId, phone, email, notes, userId } = body;
+    const { id, name, country, legalAddress, taxId, phone, email, notes } = body;
 
     if (!id) {
       return NextResponse.json({ error: 'ID поставщика обязателен' }, { status: 400 });
@@ -209,7 +215,7 @@ export async function PUT(req: Request) {
       return NextResponse.json({ error: 'Поставщики не найдены' }, { status: 404 });
     }
 
-    let suppliers: SupplierProfile[] = JSON.parse(config.value);
+    let suppliers: SupplierProfile[] = parseJsonSafe(config.value, []);
     const index = suppliers.findIndex(s => s.id === id);
 
     if (index === -1) {
@@ -237,22 +243,23 @@ export async function PUT(req: Request) {
       data: {
         action: 'EDIT_SUPPLIER',
         details: `Отредактирован поставщик: "${name}" (${country})`,
-        userId: userId || 'SYSTEM'
+        userId: getSessionFromRequest(req)?.uid || 'SYSTEM'
       }
     });
 
     return NextResponse.json({ success: true, suppliers });
   } catch (error: any) {
     console.error('Error updating supplier profile:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return serverError('API error:', error);
   }
 }
 
 export async function DELETE(req: Request) {
+  const denied = await requireAccess(req); if (denied) return denied;
   try {
     const { searchParams } = new URL(req.url);
     const id = searchParams.get('id');
-    const userId = searchParams.get('userId') || 'SYSTEM';
+    const userId = getSessionFromRequest(req)?.uid || 'SYSTEM';
 
     if (!id) {
       return NextResponse.json({ error: 'ID поставщика обязателен' }, { status: 400 });
@@ -266,7 +273,7 @@ export async function DELETE(req: Request) {
       return NextResponse.json({ error: 'Поставщики не найдены' }, { status: 404 });
     }
 
-    let suppliers: SupplierProfile[] = JSON.parse(config.value);
+    let suppliers: SupplierProfile[] = parseJsonSafe(config.value, []);
     const supplierToDelete = suppliers.find(s => s.id === id);
 
     if (!supplierToDelete) {
@@ -292,6 +299,6 @@ export async function DELETE(req: Request) {
     return NextResponse.json({ success: true, suppliers });
   } catch (error: any) {
     console.error('Error deleting supplier profile:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return serverError('API error:', error);
   }
 }

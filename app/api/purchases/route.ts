@@ -1,9 +1,13 @@
 export const dynamic = 'force-dynamic';
 
 import { NextResponse } from 'next/server';
+import { getSessionFromRequest } from '@/lib/session';
+import { serverError, parseJsonSafe } from '@/lib/validate';
+import { requireAccess } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 
-export async function GET() {
+export async function GET(req: Request) {
+  const denied = await requireAccess(req); if (denied) return denied;
   try {
     const transactions = await prisma.transaction.findMany({
       where: { type: 'PURCHASE' },
@@ -14,7 +18,7 @@ export async function GET() {
     const enrichedTransactions = transactions.map(t => {
       let parsedData: any = {};
       try {
-        parsedData = JSON.parse(t.items);
+        parsedData = parseJsonSafe(t.items, []);
       } catch (e) {
         parsedData = { items: [] };
       }
@@ -34,14 +38,15 @@ export async function GET() {
     return NextResponse.json(enrichedTransactions);
   } catch (error: any) {
     console.error('Error fetching purchases:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return serverError('API error:', error);
   }
 }
 
 export async function POST(req: Request) {
+  const denied = await requireAccess(req); if (denied) return denied;
   try {
     const body = await req.json();
-    const { supplier, invoiceNumber, items, userId, status } = body;
+    const { supplier, invoiceNumber, items, status } = body;
     const finalStatus = status === 'IN_TRANSIT' ? 'IN_TRANSIT' : 'DELIVERED';
 
     if (!supplier) {
@@ -146,7 +151,7 @@ export async function POST(req: Request) {
           type: 'PURCHASE',
           items: JSON.stringify(transactionPayload),
           totalAmount: totalCost,
-          userId: userId || 'SYSTEM'
+          userId: getSessionFromRequest(req)?.uid || 'SYSTEM'
         }
       });
 
@@ -156,7 +161,7 @@ export async function POST(req: Request) {
         data: {
           action: 'PURCHASE',
           details: `Закупка у поставщика "${supplier}" (Накладная: ${invoiceNumber || 'б/н'}, Статус: ${logStatusMsg}) на сумму $${totalCost.toFixed(2)}. Принято ${processedItems.length} поз.`,
-          userId: userId || 'SYSTEM'
+          userId: getSessionFromRequest(req)?.uid || 'SYSTEM'
         }
       });
 
@@ -166,6 +171,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ success: true, transaction: result });
   } catch (error: any) {
     console.error('Error creating purchase:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return serverError('API error:', error);
   }
 }

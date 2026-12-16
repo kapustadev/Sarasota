@@ -1,6 +1,8 @@
 export const dynamic = 'force-dynamic';
 
 import { NextResponse } from 'next/server';
+import { serverError } from '@/lib/validate';
+import { requireAccess } from '@/lib/auth';
 import { requireOwner } from '@/lib/require-owner';
 import { prisma } from '@/lib/prisma';
 import fs from 'fs';
@@ -51,20 +53,22 @@ function getBackupFiles(): BackupEntry[] {
 
 // GET — list all available backups
 export async function GET(req: Request) {
-  const denied = requireOwner(req);
-  if (denied) return denied;
+  const denied = await requireAccess(req); if (denied) return denied;
+  const ownerDenied = requireOwner(req);
+  if (ownerDenied) return ownerDenied;
   try {
     const backups = getBackupFiles();
     return NextResponse.json({ backups });
   } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return serverError('API error:', error);
   }
 }
 
 // POST actions: create, restore, delete
 export async function POST(req: Request) {
-  const denied = requireOwner(req);
-  if (denied) return denied;
+  const denied = await requireAccess(req); if (denied) return denied;
+  const ownerDenied = requireOwner(req);
+  if (ownerDenied) return ownerDenied;
   try {
     const { action, filename } = await req.json();
 
@@ -78,7 +82,7 @@ export async function POST(req: Request) {
       const logs = await prisma.log.findMany();
       const wpProductRecipes = await prisma.wpProductRecipe.findMany();
       const wpProcessedOrders = await prisma.wpProcessedOrder.findMany();
-      const wpConfigs = await prisma.wpConfig.findMany();
+      const wpConfigs = (await prisma.wpConfig.findMany()).filter(c => !c.key.startsWith('wordpress_'));
       const expenses = await prisma.expense.findMany();
 
       const backupData = {
@@ -160,7 +164,7 @@ export async function POST(req: Request) {
         if (d.logs && d.logs.length > 0) await tx.log.createMany({ data: d.logs });
         if (d.wpProductRecipes && d.wpProductRecipes.length > 0) await tx.wpProductRecipe.createMany({ data: d.wpProductRecipes });
         if (d.wpProcessedOrders && d.wpProcessedOrders.length > 0) await tx.wpProcessedOrder.createMany({ data: d.wpProcessedOrders });
-        if (d.wpConfigs && d.wpConfigs.length > 0) await tx.wpConfig.createMany({ data: d.wpConfigs });
+        if (d.wpConfigs && d.wpConfigs.length > 0) await tx.wpConfig.createMany({ data: d.wpConfigs.filter((c: any) => !String(c.key).startsWith('wordpress_')) });
         if (d.expenses && d.expenses.length > 0) await tx.expense.createMany({ data: d.expenses });
       });
 
@@ -183,6 +187,6 @@ export async function POST(req: Request) {
     }
   } catch (error: any) {
     console.error('Backup API error:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return serverError('API error:', error);
   }
 }

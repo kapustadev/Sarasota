@@ -1,30 +1,31 @@
 import crypto from 'crypto';
 
 export const SESSION_COOKIE = 'sf_session';
-export const SESSION_TTL_SECONDS = 60 * 60 * 24 * 30; // 30 days
+export const SESSION_TTL_SECONDS = 60 * 60 * 24 * 14; // 14 days
 
 export interface SessionPayload {
   uid: string;
   role: string;
+  tv?: number; // tokenVersion, checked against DB for revocation
   exp: number; // unix seconds
 }
 
 function getSecret(): string {
+  // Mandatory separate secret. No fallback from DATABASE_URL: a DB URL leak
+  // must not be enough to forge an OWNER session.
   const explicit = process.env.SESSION_SECRET;
-  if (explicit && explicit.length >= 16) return explicit;
-  // Fallback: derive a stable server-only secret from DATABASE_URL so sessions still work
-  // if SESSION_SECRET is not configured. Never exposed to the client.
-  const base = process.env.DATABASE_URL || '';
-  if (!base) throw new Error('SESSION_SECRET (or DATABASE_URL) must be set');
-  return crypto.createHash('sha256').update('sarasota-session:' + base).digest('hex');
+  if (!explicit || explicit.length < 32) {
+    throw new Error('SESSION_SECRET must be set (at least 32 characters)');
+  }
+  return explicit;
 }
 
 function sign(data: string): string {
   return crypto.createHmac('sha256', getSecret()).update(data).digest('base64url');
 }
 
-export function createSessionToken(uid: string, role: string): string {
-  const payload: SessionPayload = { uid, role, exp: Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS };
+export function createSessionToken(uid: string, role: string, tv = 0): string {
+  const payload: SessionPayload = { uid, role, tv, exp: Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS };
   const data = Buffer.from(JSON.stringify(payload)).toString('base64url');
   return `${data}.${sign(data)}`;
 }
