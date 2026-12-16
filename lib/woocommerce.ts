@@ -93,10 +93,55 @@ async function wcFetch(path: string, options: RequestInit = {}, attempt = 0): Pr
   return response.json();
 }
 
-// Products cache: 120s fresh, stale served on Woo failure instead of an error.
+// Products cache, stale-while-revalidate: a user request NEVER waits for
+// WooCommerce when we have any copy. Fresh for 5 min; after that the stale
+// copy is served instantly and one background refresh runs (single-flight).
+// The copy is also persisted to the BACKUP_DIR volume so even the first
+// request after a redeploy/restart is instant, and instrumentation.ts warms
+// + refreshes it in-process every 4 minutes. Only a truly cold start with
+// no persisted copy waits for WooCommerce. Stale is also served on Woo
+// failure instead of an error screen.
+import fs from 'fs';
+import path from 'path';
+import { BACKUP_DIR } from './backups';
 let productsCache: { at:number; data:WcProduct[] } | null = null;
-const PRODUCTS_TTL_MS = 120000;
-export function invalidateProductsCache(){ productsCache = null; }
+let productsRefresh: Promise<WcProduct[]> | null = null;
+let productsForceFresh = false;
+const PRODUCTS_TTL_MS = 300000;
+const PRODUCTS_CACHE_FILE = path.join(BACKUP_DIR, 'products-cache.json');
+function loadPersistedProducts(){
+  if (productsCache) return;
+  try {
+    const raw = JSON.parse(fs.readFileSync(PRODUCTS_CACHE_FILE, 'utf8'));
+    if (raw && Array.isArray(raw.data) && raw.data.length) {
+      productsCache = { at: Number(raw.at) || 0, data: raw.data };
+    }
+  } catch { /* no persisted copy yet */ }
+}
+function persistProducts(){
+  if (!productsCache) return;
+  try {
+    fs.mkdirSync(BACKUP_DIR, { recursive: true });
+    const tmp = PRODUCTS_CACHE_FILE + '.tmp';
+    fs.writeFileSync(tmp, JSON.stringify(productsCache));
+    fs.renameSync(tmp, PRODUCTS_CACHE_FILE);
+  } catch { /* volume not writable: in-memory cache still works */ }
+}
+export function invalidateProductsCache(){
+  // After a write the next read must see fresh data, but keep the stale copy
+  // as an error fallback and start refreshing right away.
+  productsForceFresh = true;
+  if (productsCache) productsCache = { at: 0, data: productsCache.data };
+  void refreshProductsCache().catch(()=>{});
+}
+export function refreshProductsCache(): Promise<WcProduct[]> {
+  if (!productsRefresh) {
+    productsRefresh = WooCommerceClient.fetchProductsFresh()
+      .then(data => { productsCache = { at: Date.now(), data }; productsForceFresh = false; persistProducts(); return data; })
+      .finally(() => { productsRefresh = null; });
+  }
+  return productsRefresh;
+}
 async function mapLimit<T>(items:T[], limit:number, fn:(item:T)=>Promise<void>){
   let i=0; await Promise.all(Array.from({length:Math.min(limit,items.length)}, async()=>{
     while(i<items.length){ const item=items[i++]; await fn(item); }
@@ -164,30 +209,45 @@ export class WooCommerceClient {
   }
 
   static async getProducts(): Promise<WcProduct[]> {
-    if (productsCache && Date.now() - productsCache.at < PRODUCTS_TTL_MS) return productsCache.data;
+    loadPersistedProducts();
+    if (productsCache && !productsForceFresh) {
+      if (Date.now() - productsCache.at >= PRODUCTS_TTL_MS) {
+        void refreshProductsCache().catch(()=>{}); // background, user gets stale now
+      }
+      return productsCache.data;
+    }
     try {
+      return await refreshProductsCache();
+    } catch (e) {
+      if (productsCache) return productsCache.data; // stale beats an error screen
+      throw e;
+    }
+  }
+
+  static async fetchProductsFresh(): Promise<WcProduct[]> {
       const fields = 'id,name,type,sku,price,regular_price,sale_price,description,short_description,status,manage_stock,stock_quantity,permalink,categories,images,meta_data';
+      // Pages in parallel batches instead of one-by-one: ~240 products = 3 pages.
       const rawProducts: any[] = [];
-      for (let page = 1; page <= 20; page++) {
-        const data = await wcFetch(`products?per_page=100&page=${page}&_fields=${fields}`);
-        if (!Array.isArray(data) || data.length === 0) break;
-        rawProducts.push(...data);
-        if (data.length < 100) break;
+      for (let start = 1; start <= 20; start += 3) {
+        const pages = await Promise.all([0,1,2].map(i =>
+          wcFetch(`products?per_page=100&page=${start+i}&_fields=${fields}`)));
+        let done = false;
+        for (const data of pages) {
+          if (!Array.isArray(data) || data.length === 0) { done = true; break; }
+          rawProducts.push(...data);
+          if (data.length < 100) { done = true; break; }
+        }
+        if (done) break;
       }
       const allProducts: WcProduct[] = rawProducts.map(formatWcProduct);
       const variable = allProducts.filter(p => p.type === 'variable');
-      await mapLimit(variable, 4, async (prod) => {
+      await mapLimit(variable, 6, async (prod) => {
         try {
           const varsData = await this.getProductVariations(prod.id);
           prod.variations = Array.isArray(varsData) ? varsData.map(v => formatWcVariation(v, prod.name, prod.id)) : [];
         } catch { prod.variations = []; }
       });
-      productsCache = { at: Date.now(), data: allProducts };
       return allProducts;
-    } catch (e) {
-      if (productsCache) return productsCache.data; // stale beats an error screen
-      throw e;
-    }
   }
 
   static async getProduct(id: number): Promise<WcProduct | null> {
